@@ -1014,7 +1014,6 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     theme: "Thema",
   },
   recovery: {
-    available: "Arbeitsmappen zur Wiederherstellung verfügbar",
     label: "AutoWiederherstellen",
     toggle: "AutoWiederherstellen aktivieren",
     restore: "Wiederherstellen",
@@ -1024,7 +1023,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     discard: "Verwerfen",
     later: "Später",
     rows: (n: string) => `Zeilen: ${n}`,
-    notice: "Ungespeicherte Änderungen werden 7 Tage auf diesem Gerät gespeichert. Zum Deaktivieren wählen Sie oben rechts „Einstellungen“ → „AutoWiederherstellen“.",
+    notice: "Ungespeicherte Änderungen werden auf diesem Gerät gespeichert. Sie können die 10 neuesten Arbeitsmappen der letzten 7 Tage wiederherstellen. Zum Deaktivieren wählen Sie oben rechts „Einstellungen“ → „AutoWiederherstellen“.",
     failed: "Die Wiederherstellungsdaten konnten nicht aufgezeichnet werden. Bitte speichern Sie manuell.",
     restoreFailed: "Die Arbeitsmappe konnte nicht wiederhergestellt werden.",
     confirmDelete: "Alle Wiederherstellungsdaten geschlossener Arbeitsmappen löschen? Dies lässt sich nicht rückgängig machen.",

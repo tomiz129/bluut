@@ -1008,7 +1008,6 @@ export default {
     theme: "Thème",
   },
   recovery: {
-    available: "Des classeurs peuvent être récupérés",
     label: "Récupération automatique",
     toggle: "Activer la récupération automatique",
     restore: "Récupérer",
@@ -1018,7 +1017,7 @@ export default {
     discard: "Supprimer",
     later: "Plus tard",
     rows: (n: string) => `Lignes : ${n}`,
-    notice: "Les modifications non enregistrées sont conservées sur cet appareil pendant 7 jours. Pour désactiver cette option, ouvrez Paramètres en haut à droite, puis Récupération automatique.",
+    notice: "Les modifications non enregistrées sont conservées sur cet appareil. Vous pouvez récupérer les 10 classeurs les plus récents des 7 derniers jours. Pour désactiver cette option, ouvrez Paramètres en haut à droite, puis Récupération automatique.",
     failed: "Impossible d’enregistrer les données de récupération. Enregistrez votre travail manuellement.",
     restoreFailed: "Impossible de récupérer le classeur.",
     confirmDelete: "Supprimer toutes les données de récupération des classeurs fermés ? Cette action est irréversible.",

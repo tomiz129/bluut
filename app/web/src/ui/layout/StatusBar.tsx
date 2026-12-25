@@ -28,7 +28,6 @@ export function StatusBar({
   onClearFilter,
   onReapplyFilter,
   onUnlock,
-  onOpenRecovery,
   onCloseError,
   onZoom,
 }: {
@@ -49,11 +48,15 @@ export function StatusBar({
   onClearFilter: () => void;
   onReapplyFilter: () => void;
   onUnlock: (table: TableInfo) => void;
-  onOpenRecovery: (() => void) | null;
   onCloseError: () => void;
   onZoom: (zoom: number) => void;
 }) {
   const selectedCells = range ? (range.rowEnd - range.rowStart) * (range.colEnd - range.colStart) : 0;
+  const selectionSize = range && selectedCells > 1 ? (
+    <span data-testid="selection-size">
+      {msg.app.selectionSize(nf.format(range.rowEnd - range.rowStart), nf.format(range.colEnd - range.colStart))}
+    </span>
+  ) : null;
   return (
     <footer className="statusbar">
       {tableName !== null && (
@@ -70,15 +73,21 @@ export function StatusBar({
               <span>{activeTable.filter.name ?? msg.filter.conditionCount(activeTable.filter.conditions.length +
                 (activeTable.filter.groups ?? []).reduce((n, group) => n + group.length, 0))}</span>
             </button>
-            {msg.app.filteredSize(nf.format(activeTable.rowCount), nf.format(activeTable.filter.totalRows), nf.format(activeTable.columns.length))}
+            <span hidden={selectionSize !== null}>
+              {msg.app.filteredSize(nf.format(activeTable.rowCount), nf.format(activeTable.filter.totalRows), nf.format(activeTable.columns.length))}
+            </span>
+            {selectionSize}
             <button type="button" className="statusbar-link" data-testid="filter-clear-all" onClick={onClearFilter}>
               {msg.app.showAll}
             </button>
           </span>
         ) : (
-          <span data-testid="table-size">
-            {msg.app.tableSize(nf.format(activeTable.rowCount), nf.format(activeTable.columns.length))}
-          </span>
+          <>
+            <span data-testid="table-size" hidden={selectionSize !== null}>
+              {msg.app.tableSize(nf.format(activeTable.rowCount), nf.format(activeTable.columns.length))}
+            </span>
+            {selectionSize}
+          </>
         ))}
       {activeTable?.readOnly && (
         <span className="statusbar-readonly" data-testid="read-only">
@@ -99,11 +108,6 @@ export function StatusBar({
           </button>
         </span>
       )}
-      {activeTable && selectedCells > 1 && range && (
-        <span data-testid="selection-size">
-          {msg.app.selectionSize(nf.format(range.rowEnd - range.rowStart), nf.format(range.colEnd - range.colStart))}
-        </span>
-      )}
       {engine && status.kind === "ready" && activeTable && range && selectedCells > 1 && range.rowStart < activeTable.rowCount && range.colStart < activeTable.columns.length && (
         <SelectionSummary
           key={JSON.stringify([activeTable.id, range.colStart, range.colEnd])}
@@ -122,14 +126,6 @@ export function StatusBar({
         </span>
       )}
       <StatusNotice text={notice} blocked={blocked} />
-      {onOpenRecovery && (
-        <span className="statusbar-recovery" role="status">
-          <button type="button" className="statusbar-link" aria-haspopup="dialog"
-            title={msg.recovery.available} onClick={onOpenRecovery}>
-            {msg.recovery.available}
-          </button>
-        </span>
-      )}
       {loadSeconds !== null && (
         <span data-testid="load-time" data-seconds={loadSeconds.toFixed(3)}>
           {msg.app.loadTime(loadSeconds.toFixed(1))}
