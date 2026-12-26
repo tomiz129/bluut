@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bluut — A spreadsheet for people who work with data</title>
+  <meta name="description" content="Bluut is a free spreadsheet that runs in your browser. Choose a type for each column and work with a million-row CSV on your computer.">
+  <meta property="og:title" content="Bluut — A spreadsheet for people who work with data">
+  <meta property="og:description" content="Work with a million-row CSV on your computer and choose a type for each column. Free and open source.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="alternate" hreflang="ja" href="../">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#top"><img src="../icon.svg" width="36" height="36" alt="Bluut – Back to top"></a>
+      <nav class="site-nav" aria-label="Site navigation">
+        <a href="https://tomy5.github.io/bluut/docs/">Handbook</a>
+        <a href="https://github.com/tomy5/bluut">GitHub</a>
+        <a class="lang" href="../index.html" hreflang="ja" lang="ja">日本語</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="intro">
+      <div class="hero wrap">
+        <div>
+          <h1>Bluut</h1>
+          <p class="tagline">A spreadsheet for people who work with data.</p>
+          <div class="actions">
+            <a class="button primary" href="https://tomy5.github.io/bluut/">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              Open the app
+            </a>
+            <a class="button" href="https://github.com/tomy5/bluut/releases/latest">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+              Download
+            </a>
+            <a class="version" href="https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md">Web app<!-- web-version --> · Changelog</a>
+          </div>
+        </div>
+        <a id="viewer" class="shot" href="../../images/overview.png" aria-label="View the full screenshot">
+          <img src="../../images/overview.png" alt="The Bluut window: a ribbon of buttons at the top, a list of tables on the left, and a table with date, branch, staff and amount columns on the right" width="1280" height="760">
+        </a>
+      </div>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <h2 class="visually-hidden">Bluut features</h2>
+        <div class="columns">
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 6h24v20H4z M4 12h24M4 19h24M12 6v20"/></svg>
+            <h3>Large datasets</h3>
+            <p>Open a CSV with 1,000,000 rows, search for an order number, or total sales by branch.</p>
+          </div>
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 25l7-19 7 19M5 18h8M22 8l-3 16M29 8l-3 16M18 13h13M17 19h13"/></svg>
+            <h3>Typed columns</h3>
+            <p>Store product codes as text and amounts as numbers. Keep leading zeros in codes while adding up sales.</p>
+          </div>
+          <div>
+            <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h24v17H4zM12 27h8M16 22v5M11 13l4 4 7-8"/></svg>
+            <h3>Local processing</h3>
+            <p>Bluut processes files on your device. Your workbook and recovery copies stay off the server.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap examples" aria-label="Examples">
+      <details>
+        <summary><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M11 7l14 9-14 9z"/></svg>Watch the introduction</summary>
+        <div id="video">
+          <p class="stats-note">About two and a half minutes, with English captions and no audio.</p>
+          <video controls muted playsinline preload="none" poster="../../videos/intro-en.jpg" width="1280" height="720" aria-label="Introduction video">
+            <source src="../../videos/intro-en.mp4" type="video/mp4">
+          </video>
+        </div>
+      </details>
+      <details>
+        <summary><svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 4h13l7 7v17H6zM19 4v8h7M11 17h10M11 22h7"/></svg>Try sample data</summary>
+        <div id="samples">
+          <p>Samples contain Japanese data and open in a new tab.</p>
+          <div class="downloads">
+            <div class="download">
+              <strong>Sales table</strong><span>30 rows × 9 columns · 3 KB</span>
+              <p><a href="https://tomy5.github.io/bluut/?sample=sales" target="_blank" rel="noopener">Open in the app</a><a href="https://tomy5.github.io/bluut/samples/01_%E5%A3%B2%E4%B8%8A_%E5%9F%BA%E6%9C%AC.csv" download>Download</a></p>
+            </div>
+            <div class="download">
+              <strong>Table with long text</strong><span>12 rows × 6 columns · 36 KB</span>
+              <p><a href="https://tomy5.github.io/bluut/?sample=long-text" target="_blank" rel="noopener">Open in the app</a><a href="https://tomy5.github.io/bluut/samples/14_%E9%95%B7%E3%81%84%E6%96%87%E7%AB%A0.csv" download>Download</a></p>
+            </div>
+            <div class="download">
+              <strong>Tables with computed columns (formulas)</strong><span>4 tables · 17 computed columns · 9 KB</span>
+              <p><a href="https://tomy5.github.io/bluut/?sample=formulas" target="_blank" rel="noopener">Open in the app</a><a href="https://tomy5.github.io/bluut/samples/15_%E6%95%B0%E5%BC%8F.bluut" download>Download</a></p>
+            </div>
+            <div class="download">
+              <strong>100,000 sales rows</strong><span>100,000 rows × 20 columns · 18 MB</span>
+              <p><a href="https://tomy5.github.io/bluut/?sample=sales-100k" target="_blank" rel="noopener">Open in the app</a><a href="https://tomy5.github.io/bluut/samples/large/%E5%A3%B2%E4%B8%8A_10%E4%B8%87%E8%A1%8C.csv" download>Download</a></p>
+            </div>
+          </div>
+        </div>
+      </details>
+      <p class="note">Bluut is still in development. Keep a copy of important data in Excel or CSV format as well.</p>
+    </section>
+  </main>
+
+  <footer id="resources">
+    <div class="wrap">
+      <div class="columns">
+        <div>
+          <h2>Learn</h2>
+          <a href="https://tomy5.github.io/bluut/docs/">Handbook</a>
+          <a href="https://tomy5.github.io/bluut/docs/formulas.html">Formula reference</a>
+          <a href="#samples">Sample data</a>
+        </div>
+        <div>
+          <h2>About Bluut</h2>
+          <a href="https://tomy5.github.io/bluut/docs/philosophy.html">Design principles</a>
+          <a href="https://github.com/tomy5/bluut/blob/main/docs/benchmarks.md">Performance results</a>
+          <a href="https://tomy5.github.io/bluut/docs/enterprise.html">For organizations</a>
+        </div>
+        <div>
+          <h2>Development</h2>
+          <a href="https://github.com/tomy5/bluut">GitHub</a>
+          <a href="https://github.com/tomy5/bluut/tree/main/docs/design">Technical design</a>
+          <a href="https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md">Changelog</a>
+        </div>
+      </div>
+      <div class="end">
+        <span>Bluut · Apache License 2.0</span>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

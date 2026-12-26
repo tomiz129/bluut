@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bluut 設計思想</title>
+  <link rel="icon" type="image/svg+xml" href="../images/icon.svg">
+  <link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+  <!-- 大もとの考え方だけを載せる。1つ1つの決定とその理由は、設計書 docs/design/ のそれぞれの節に書く。
+       操作の説明は index.html、企業向けの説明は enterprise.html。見た目は handbook.css -->
+  <!-- 狭い画面だけに出る帯。目次は popover で横から出し、リンクを押したら閉じる。JavaScript がなくても開け閉めできる -->
+  <header class="topbar"><button type="button" popovertarget="toc">☰ 目次</button><span><strong class="brand"><img src="../images/icon.svg" width="56" height="56" alt="">Bluut</strong> 設計思想</span></header>
+  <div class="layout">
+    <nav class="toc" id="toc" aria-label="目次" popover onclick="if (event.target.closest('a')) this.hidePopover()">
+      <button type="button" class="toc-close" popovertarget="toc" popovertargetaction="hide">閉じる</button>
+      <ol class="pages">
+          <li><a href="index.html">ハンドブック</a></li>
+          <li><a href="formulas.html">数式リファレンス</a></li>
+          <li><a href="philosophy.html" aria-current="page">設計思想</a></li>
+          <li><a href="enterprise.html">企業で使うとき</a></li>
+      </ol>
+      <p class="toc-title">目次</p>
+      <ol>
+          <li class="toc-top"><a href="#usable-over-capable">できることより、使えること</a></li>
+          <li class="toc-top"><a href="#no-broken-data">データの構造と意味を守る</a></li>
+          <li class="toc-top"><a href="#data-and-display">データと表示を分ける</a></li>
+          <li class="toc-top"><a href="#simplicity">単純で一貫した仕組みを選ぶ</a></li>
+          <li class="toc-top"><a href="#keep-thinking">考えることを妨げない</a></li>
+      </ol>
+    </nav>
+    <main class="doc">
+        <h1><span class="brand"><img src="../images/icon.svg" width="56" height="56" alt="">Bluut</span> 設計思想</h1>
+        <p class="doc-lead">Bluut の設計で大切にしている五つの考え方です。</p>
+
+        <section class="decision" id="usable-over-capable">
+          <h2 class="decision-title">できることより、使えること。</h2>
+          <p>覚えることを減らすために、まず、使い慣れた操作で目的を果たせないか考えます。たとえば、売上を金額順に並べるときも、一定額以上に絞り込むときも、同じ「金額」の列ヘッダーから始められます。</p>
+        </section>
+        <section class="decision" id="no-broken-data">
+          <h2 class="decision-title">データの構造と意味を守る。</h2>
+          <p>商品コードの「007」と数量の「7」では、先頭のゼロの意味が違います。列ごとに値の扱いを決め、入力した人の意図を守ります。値をそのまま受け取れないときは、理由と対処方法を示します。</p>
+        </section>
+        <section class="decision" id="data-and-display">
+          <h2 class="decision-title">データと表示を分ける。</h2>
+          <p>同じ支店名が何行も続くときは、最初の行だけに支店名を表示できます。どの行にも支店名は残るので、並べ替えても売上と支店の対応は変わりません。</p>
+        </section>
+        <section class="decision" id="simplicity">
+          <h2 class="decision-title">単純で一貫した仕組みを選ぶ。</h2>
+          <p>メニューから選んでも、ショートカットキーを押しても、同じ操作なら結果は同じです。画面の手順を減らすために内部の例外が増えるときは、処理の分担から見直します。</p>
+        </section>
+        <section class="decision" id="keep-thinking">
+          <h2 class="decision-title">考えることを妨げない。</h2>
+          <p>作業の途中で浮かんだ疑問を、その場で確かめられるようにします。たとえば、ある支店の売上がいつもより多いときは、集計表からその支店の明細を開けます。明細を閉じると、見ていた集計表に戻ります。</p>
+        </section>
+
+        <!-- 以前の節への直リンクを開いたときだけ移動先を案内する。 -->
+        <p class="moved" id="no-excel-compat"><a href="index.html#about-alternatives">Excel と違うところ</a>はハンドブックに移りました。</p>
+        <p class="moved" id="no-old-limits"><a href="index.html#excel-limits">Excel 形式の行数と文字数の上限</a>はハンドブックに移りました。</p>
+        <p class="moved" id="speed-goals"><a href="https://github.com/tomy5/bluut/blob/main/docs/design/performance.md#性能目標">性能目標</a>と<a href="https://github.com/tomy5/bluut/blob/main/docs/benchmarks.md">性能測定結果</a>を参照してください。</p>
+    </main>
+  </div>
+</body>
+</html>

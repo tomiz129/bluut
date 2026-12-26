@@ -1,0 +1,124 @@
+@import "../../app/web/public/fonts/outfit.css";
+
+/* ハンドブック（index.html）・設計思想（philosophy.html）・企業で使うとき（enterprise.html）で一緒に使う見た目 */
+/* 白い紙のような、シンプルな見た目。見出しは明朝体、本文はゴシック体（どちらもパソコンに入っているもの） */
+:root {
+  --text: #1f1f1f;
+  --muted: #5c5c5c;
+  --faint: #8c8c8c;
+  --line: #e3e3e3;
+  --head-bg: #f4f4f4;
+  --code-bg: #f2f1ee;
+  --link: #2f5fb3;
+  --accent: #d97757;
+  --serif: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "BIZ UDGothic", monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body { margin: 0; background: #fff; color: var(--text); font-family: var(--sans); font-size: 15.5px; line-height: 1.85; -webkit-font-smoothing: antialiased; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* 左に目次、右に本文 */
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1180px; margin: 0 auto; }
+.toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 56px 20px 40px 28px; font-size: 13.5px; line-height: 1.55; }
+/* 目次の上：3つのページの行き来。今いるページに印を付ける */
+.toc .pages { margin: 0 0 22px; padding: 0 0 16px; border-bottom: 1px solid var(--line); }
+.pages a[aria-current] { color: var(--text); font-weight: 600; }
+.pages a[aria-current]::before { content: "● "; color: var(--accent); font-size: 10px; vertical-align: 2px; }
+.toc-title { font-family: var(--serif); font-size: 15px; margin: 0 0 12px; color: var(--text); }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0; }
+.toc a { display: block; color: var(--muted); padding: 3px 0; }
+.toc a:hover { color: var(--text); text-decoration: none; }
+.toc-top { margin-top: 10px !important; }
+.toc-top:first-child { margin-top: 0 !important; }
+.toc-top a { color: var(--text); font-weight: 600; }
+.toc-sub a { padding-left: 12px; }
+.doc { padding: 56px 40px 120px; max-width: 800px; min-width: 0; }
+/* 目次は popover。広い画面では、いつも左に出しておく */
+.toc { display: block; inset: auto; top: 0; width: auto; height: auto; margin: 0; border: 0; background: none; color: inherit; }
+.topbar, .toc-close { display: none; }
+/* 見出しと本文 */
+h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; color: var(--text); letter-spacing: 0.01em; }
+h1 { font-size: 40px; line-height: 1.4; margin: 0 0 14px; }
+.brand { color: #1247ce; font-family: "Outfit", var(--sans); font-weight: 700; white-space: nowrap; }
+.brand img { width: 1.4em; height: 1.4em; margin-right: 0.25em; vertical-align: -0.31em; }
+.doc-lead { color: var(--muted); margin: 0 0 28px; }
+h2 { font-size: 28px; line-height: 1.45; margin: 0 0 12px; padding-top: 8px; }
+h3 { font-size: 22px; line-height: 1.5; margin: 44px 0 12px; }
+h4 { font-size: 17.5px; line-height: 1.55; margin: 30px 0 10px; }
+/* 左の列が項目の名前の表（「企業で使うとき」）。名前を折り返さない */
+table.row-heads td:first-child { white-space: nowrap; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 16px; padding-left: 1.4em; }
+li { margin: 4px 0; }
+strong { font-weight: 650; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 64px 0 48px; }
+code { font-family: var(--mono); font-size: 0.86em; background: var(--code-bg); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); padding: 12px 16px; border-radius: 6px; overflow-x: auto; line-height: 1.5; }
+pre code { background: none; padding: 0; overflow-wrap: normal; }
+kbd { font-family: var(--sans); font-size: 12.5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; background: #fff; white-space: nowrap; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; margin: 0 0 24px; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.65; border: 1px solid var(--line); }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
+th { background: var(--head-bg); font-weight: 500; color: var(--muted); white-space: nowrap; }
+
+td details { margin-top: 4px; }
+td summary { color: var(--link); cursor: pointer; }
+td summary:hover { text-decoration: underline; }
+
+/* 補足の枠 */
+.callout { display: flex; gap: 10px; background: #f7f7f5; border-left: 3px solid var(--faint); padding: 12px 16px; margin: 0 0 22px; font-size: 14.5px; line-height: 1.75; }
+.callout svg { width: 17px; height: 17px; flex: none; margin-top: 4px; color: var(--muted); }
+.callout p:last-child { margin-bottom: 0; }
+.callout strong:first-child { display: block; }
+.callout.warning { border-left-color: #c9a227; }
+.callout.warning svg { color: #8a6d00; }
+
+/* 設計思想の1項目 */
+.decision { border-left: 3px solid var(--line); padding: 2px 0 2px 16px; margin: 0 0 22px; }
+.decision-title { font-size: 1.15em; margin: 0 0 6px; padding: 0; }
+.decision p:last-child { margin-bottom: 0; }
+.moved:not(:target) { display: none; }
+
+/* 写真 */
+figure { margin: 6px 0 26px; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+figcaption { font-size: 13.5px; color: var(--faint); margin-top: 6px; text-align: center; }
+
+/* 狭い画面：目次はヘッダーの「目次」で、左から出す */
+@media screen and (max-width: 960px) {
+  html { scroll-padding-top: 68px; }
+  .layout { display: block; }
+  .topbar { display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 1; height: 52px; padding: 0 16px; background: #fff; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .topbar button, .toc-close { font: inherit; font-size: 14px; color: var(--text); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+  .toc:not(:popover-open) { display: none; }
+  .toc { position: fixed; inset: 0 auto 0 0; width: min(320px, 86vw); height: 100dvh; max-height: none; padding: 16px 20px 40px; background: #fff; font-size: 15px; overscroll-behavior: contain; box-shadow: 0 0 24px rgba(0, 0, 0, 0.2); }
+  .toc::backdrop { background: rgba(0, 0, 0, 0.35); }
+  .toc a { padding: 7px 0; }
+  .toc-sub a { padding-left: 12px; }
+  .toc-close { display: block; margin: 0 0 14px auto; }
+  .doc { padding: 28px 20px 80px; margin: 0 auto; }
+}
+@media (max-width: 640px) {
+  h1 { font-size: clamp(20px, 6vw, 28px); }
+  h2 { font-size: 24px; }
+  h3 { font-size: 20px; margin-top: 36px; }
+  hr { margin: 44px 0 32px; }
+  th, td { padding: 8px 9px; }
+}
+/* 印刷：目次を初めに置き、そのあとに本文 */
+@media print {
+  .layout { display: block; }
+  .toc { position: static; max-height: none; overflow: visible; padding: 0 0 20px; }
+  .doc { max-width: none; padding: 0; }
+  h2, h3, h4 { break-after: avoid; }
+  details::details-content { content-visibility: visible; }
+  figure, tr { break-inside: avoid; }
+}

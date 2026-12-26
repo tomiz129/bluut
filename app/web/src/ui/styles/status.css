@@ -1,0 +1,167 @@
+/* ---- 保存の状態 ---- */
+
+/* ブック名のすぐ右に置く */
+.save-target {
+  flex: none;
+  margin-left: -6px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.save-status {
+  flex: none;
+  margin-left: -6px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.save-status.unsaved {
+  color: var(--unsaved-text);
+}
+
+.save-status.blocked {
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--danger-text);
+  background: var(--danger-soft);
+  font-weight: 700;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .save-status.blocked {
+    animation: save-blocked 240ms ease-in-out;
+  }
+
+  @keyframes save-blocked {
+    25% { transform: translateX(-2px); }
+    75% { transform: translateX(2px); }
+  }
+}
+
+.statusbar > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* 狭いときは、知らせの文を省略して縮める（右下の表示倍率は隠さない） */
+.statusbar .notice {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.statusbar .statusbar-recovery {
+  display: flex;
+  align-items: center;
+  flex-shrink: 1;
+  min-width: 4em;
+}
+
+.statusbar-recovery .statusbar-link {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* エラー：知らせと同じく、狭いときは省略して縮める（全文はマウスを当てると出る）。高さはフッターの行に収める */
+.statusbar .statusbar-error {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 1;
+  min-width: 0;
+  color: var(--danger-text);
+}
+
+.statusbar-error-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusbar-error-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: -3px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.statusbar-error-close:hover {
+  background: var(--danger-soft);
+}
+
+@media (max-width: 720px) {
+  .statusbar {
+    gap: clamp(2px, 10vw - 32px, 8px);
+    padding-inline: 6px;
+    overflow-x: auto;
+  }
+
+  .statusbar .statusbar-table {
+    flex-shrink: 1;
+    min-width: 36px;
+    max-width: 24vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .statusbar .zoom-control input[type="range"] {
+    width: clamp(32px, 20vw - 32px, 100px);
+  }
+
+  /* 初回の自動復旧の案内などが長くても表示倍率を押し出さない。全文は title に残す。 */
+  .statusbar .notice {
+    min-width: 3em;
+  }
+
+  .statusbar .statusbar-error {
+    min-width: min(50vw, 200px);
+  }
+}
+
+.statusbar:has(.selection-summary) {
+  overflow-x: auto;
+}
+
+.selection-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.selection-summary b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.selection-summary select {
+  max-width: 12em;
+  height: 22px;
+  background: var(--subtle);
+  color: var(--text);
+  font: inherit;
+  border: 0;
+  border-radius: 4px;
+}

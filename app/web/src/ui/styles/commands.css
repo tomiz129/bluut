@@ -1,0 +1,428 @@
+/* ---- 操作を探す（コマンドパレット、⌘K / Ctrl+K） ---- */
+
+/* ヘッダーの「操作を探す」ボタン。ショートカットキーを右に出す */
+.palette-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 6px 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.theme-controls, .header-menu {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.theme-controls .header-menu-button {
+  padding: 0 5px;
+}
+
+.book-actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.book-actions button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.book-actions button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.book-actions button:hover:not([aria-disabled="true"]) {
+  background: var(--hover);
+}
+
+.book-info {
+  display: contents;
+}
+
+/* テーマのスイッチを包むボタン（ヘッダー） */
+.theme-button {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 3px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.theme-button:hover {
+  background: var(--hover);
+}
+
+.topbar .update-button {
+  color: var(--accent);
+  font-weight: 600;
+  min-width: 0;
+}
+.update-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.update-button:disabled {
+  cursor: default;
+}
+
+.palette-button:hover {
+  background: var(--hover);
+}
+
+/* 配色と言語のボタン。「操作を探す」と高さをそろえる */
+.header-menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  font: inherit;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.header-menu-button.settings-button {
+  flex: none;
+  padding: 0 5px;
+}
+
+.header-menu-button:hover {
+  background: var(--hover);
+}
+
+.header-menu-button.pressed {
+  background: var(--selected);
+  color: var(--accent);
+}
+
+/* 配色と言語のメニュー。ボタンの右端にそろえて、すぐ下に出す */
+.header-dropdown {
+  position: fixed;
+  box-sizing: border-box;
+  overflow-y: auto;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
+}
+
+.header-menu-item {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 選択中の項目には左に ✓ を付ける */
+.header-menu-item::before {
+  content: "";
+  width: 12px;
+  text-align: center;
+}
+
+.header-menu-item[aria-checked="true"]::before {
+  content: "✓";
+}
+
+.header-menu-item:hover {
+  background: var(--hover);
+}
+
+.palette-button kbd,
+.palette-shortcut {
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+}
+
+/* 画面の真ん中ではなく上寄りに出す（打った結果が下へ伸びるので） */
+.palette-backdrop {
+  align-items: flex-start;
+  padding-top: 12vh;
+}
+
+.modal.palette {
+  width: min(560px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow: hidden;
+}
+
+.palette-input {
+  flex: none;
+  margin: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.palette-input:focus {
+  outline: 2px solid var(--accent-2);
+  outline-offset: -1px;
+}
+
+.palette-list {
+  flex: 1;
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: default;
+}
+
+.palette-item.active {
+  background: var(--info-bg);
+}
+
+.palette-item.disabled {
+  color: var(--strong-line);
+}
+
+.palette-group {
+  flex: none;
+  width: 4em;
+  color: var(--muted-2);
+  font-size: 12px;
+}
+
+.palette-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-empty {
+  padding: 12px 8px;
+  color: var(--muted-2);
+}
+
+.palette-hint {
+  flex: none;
+  margin: 0;
+  padding: 8px 20px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--muted-2);
+  font-size: 12px;
+}
+
+/* 読み上げにだけ使う見出しや通知 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.table-item-input.active {
+  font-weight: 600;
+}
+
+/* ---- リボンのボタンから出すメニュー（サンプルとダウンロード） ---- */
+
+.ribbon-menu {
+  display: flex;
+}
+
+/* リボンは横にスクロールするので、画面に対する位置（RibbonDropdown が left・top を付ける）で出す */
+.dropdown-caret {
+  display: inline-block;
+  margin-inline-start: 4px;
+  vertical-align: middle;
+  border-inline: 4px solid transparent;
+  border-top: 5px solid currentColor;
+}
+
+.ribbon-dropdown {
+  max-width: 100vw;
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: min(280px, 100vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
+}
+
+.dropdown-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdown-item:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--hover);
+}
+
+.dropdown-item:is(:disabled, [aria-disabled="true"]) {
+  color: var(--strong-line);
+  cursor: default;
+}
+
+.dropdown-item.dropdown-command {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.dropdown-item[role="menuitemcheckbox"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.dropdown-item[role="menuitemcheckbox"]::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  line-height: 1;
+  text-align: center;
+  opacity: 0.6;
+}
+
+.dropdown-item[aria-checked="true"]::before {
+  content: "✓";
+  opacity: 1;
+  color: var(--accent);
+}
+
+.dropdown-title {
+  font-weight: 600;
+}
+
+.dropdown-detail {
+  max-width: 340px;
+  color: var(--muted-2);
+  font-size: 12px;
+}
+
+.dropdown-item:is(:disabled, [aria-disabled="true"]) .dropdown-detail {
+  color: var(--strong-line);
+}
+
+/* 狭いウィンドウでは操作検索と言語をアイコンで示し、保存の状態を優先する。 */
+@media (max-width: 840px) {
+  .topbar {
+    gap: 6px;
+    padding: 0 6px;
+  }
+
+  .topbar .palette-button:not(.update-button) > :is(span, kbd),
+  .topbar .header-menu-button > span {
+    display: none;
+  }
+
+  .topbar .save-target,
+  .topbar .save-status {
+    flex-shrink: 1;
+    margin-left: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 540px) {
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 40px;
+    padding-block: 5px;
+    row-gap: 2px;
+    box-sizing: border-box;
+  }
+
+  .book-info {
+    order: 1;
+    min-height: 20px;
+    flex: 0 0 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-title span {
+    display: none;
+  }
+
+  .topbar {
+    column-gap: 2px;
+    padding-inline: 3px;
+  }
+
+  .topbar .palette-button:not(.update-button),
+  .topbar .header-menu-button {
+    padding-inline: 4px;
+  }
+}

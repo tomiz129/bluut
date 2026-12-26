@@ -1,0 +1,22 @@
+Bluut
+Copyright 2026 tomy5
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The built application (app/web/dist, the GitHub Pages site and the release zip) bundles
+the following third-party software. Their full license texts are in licenses.txt,
+which is shipped with the application (Help > About Bluut).
+
+- GitHub Octicons mark-github-16 (MIT License), Copyright (c) 2026 GitHub Inc.
+  (https://github.com/primer/octicons).
+- React, React DOM and Scheduler (MIT License), Copyright (c) Meta Platforms, Inc. and affiliates.
+- TypeScript (Apache License 2.0), Copyright Microsoft Corporation.
+- QuickJS (MIT License), Copyright (c) 2017-2021 Fabrice Bellard and Charlie Gordon.
+- quickjs-emscripten (MIT License), Copyright (c) 2019-2024 Jake Teton-Landis.
+- Noto Sans JP (SIL Open Font License, Version 1.1), Copyright 2014-2021 Adobe
+  (https://github.com/google/fonts/tree/main/ofl/notosansjp). Converted to WOFF2.
+  The license text is also in app/web/public/fonts/NotoSansJP-OFL.txt.
+- Noto Sans Mono (SIL Open Font License, Version 1.1), Copyright 2022 The Noto Project Authors
+  (https://github.com/notofonts/latin-greek-cyrillic). The license text is also in app/web/public/fonts/OFL.txt.
+- Outfit (SIL Open Font License, Version 1.1), Copyright 2021 The Outfit Project Authors
+  (https://github.com/Outfitio/Outfit-Fonts). The license text is also in app/web/public/fonts/Outfit-OFL.txt.

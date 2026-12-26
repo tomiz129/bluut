@@ -1,0 +1,37 @@
+{
+  "name": "Bluut",
+  "short_name": "Bluut",
+  "description": "A spreadsheet built on tables with typed columns",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eff1f4",
+  "theme_color": "#eff1f4",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": { "application/x-bluut": [".bluut"] },
+      "icons": [
+        { "src": "file-icon-256.png", "sizes": "256x256", "type": "image/png" },
+        { "src": "file-icon-512.png", "sizes": "512x512", "type": "image/png" }
+      ]
+    },
+    {
+      "action": "./",
+      "accept": {
+        "text/csv": [".csv"],
+        "text/tab-separated-values": [".tsv"],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+        "application/vnd.ms-excel.sheet.macroEnabled.12": [".xlsm"],
+        "application/vnd.ms-excel": [".xls"]
+      }
+    }
+  ],
+  "launch_handler": { "client_mode": "navigate-new" }
+}

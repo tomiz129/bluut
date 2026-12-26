@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bluut 企業で使うとき</title>
+  <link rel="icon" type="image/svg+xml" href="../images/icon.svg">
+  <link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+  <!-- 情報システム・セキュリティの担当に向けた説明。操作の説明は index.html、設計思想は philosophy.html。見た目は handbook.css。
+       外から指されている見出し：#intranet（社内向けの zip の README.txt） -->
+  <!-- 狭い画面だけに出る帯。目次は popover で横から出し、リンクを押したら閉じる。JavaScript がなくても開け閉めできる -->
+  <header class="topbar"><button type="button" popovertarget="toc">☰ 目次</button><span><strong class="brand"><img src="../images/icon.svg" width="56" height="56" alt="">Bluut</strong> 企業で使うとき</span></header>
+  <div class="layout">
+    <nav class="toc" id="toc" aria-label="目次" popover onclick="if (event.target.closest('a')) this.hidePopover()">
+      <button type="button" class="toc-close" popovertarget="toc" popovertargetaction="hide">閉じる</button>
+      <ol class="pages">
+          <li><a href="index.html">ハンドブック</a></li>
+          <li><a href="formulas.html">数式リファレンス</a></li>
+          <li><a href="philosophy.html">設計思想</a></li>
+          <li><a href="enterprise.html" aria-current="page">企業で使うとき</a></li>
+      </ol>
+      <p class="toc-title">目次</p>
+      <ol>
+          <li class="toc-top"><a href="#data">データの置き場所</a></li>
+          <li class="toc-top"><a href="#communication">通信</a></li>
+          <li class="toc-sub"><a href="#contents">配布物ごとの違い</a></li>
+          <li class="toc-top"><a href="#editions">利用形態</a></li>
+          <li class="toc-top"><a href="#browsers">ブラウザごとの違い</a></li>
+          <li class="toc-top"><a href="#intranet">社内サーバーへの配備</a></li>
+          <li class="toc-top"><a href="#update">配布と更新</a></li>
+          <li class="toc-top"><a href="#license">ライセンスと費用</a></li>
+          <li class="toc-top"><a href="#support">保守体制</a></li>
+      </ol>
+    </nav>
+    <main class="doc">
+        <h1><span class="brand"><img src="../images/icon.svg" width="56" height="56" alt="">Bluut</span> 企業で使うとき</h1>
+        <p class="doc-lead">情報システムやセキュリティの担当者向けに、社内での利用可否を判断するための情報と、配布の手順をまとめました。操作のしかたは<a href="index.html">ハンドブック</a>へ。</p>
+
+        <h2 id="data">データの置き場所</h2>
+        <ul>
+          <li><strong>ブックの保存先</strong>　手元のファイルに保存します。ブックの内容や復旧データをサーバーに送信しません。</li>
+          <li><strong>自動復旧</strong>　初期設定では、未保存のブックと編集中のマクロの下書きを端末の IndexedDB に直近2回分記録します。各記録は7日で期限が切れ、次に復旧候補を調べるときに削除されます。共有端末などで業務データを残せない場合は、作業前に<a href="index.html#trouble-lost">自動復旧を無効にしてください</a>。</li>
+          <li><strong>ブック内のコード</strong>　ユーザー定義関数は許可した構文を式に変換し、ブックを開くときにも再計算します。マクロは利用者の確認後にだけ、通信やファイル操作の機能を持たない QuickJS（WebAssembly 版）で実行します。ブックの内容は変更できるため、信頼できるマクロだけを実行してください。</li>
+          <li><strong>ライブラリ</strong>　保存したマクロやユーザー定義関数の名前とコードは、この端末の <code>localStorage</code> に残ります。自動復旧を無効にしても消えません。共有端末では、不要なコードを各ライブラリから削除してください。</li>
+          <li><strong>ブラウザに残るもの</strong>　画面の言語、テーマ、リボンの開閉設定などを保存します。オフライン起動用にアプリのファイルも保存します。旧バージョンがブラウザに保存したブックは、現在のアプリでは読み込みも削除もしません。</li>
+          <li><strong>アカウント不要</strong>：利用者の登録やログインは不要です。</li>
+        </ul>
+        <p>保存のしかたは、ハンドブックの<a href="index.html#about-data">保存とファイル</a>にあります。</p>
+
+        <hr>
+
+        <h2 id="communication">通信</h2>
+        <div class="table-wrap"><table class="row-heads">
+          <thead><tr><th>通信</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td>ブラウザ版の読み込み</td><td>アプリを置いた場所（公開版なら <code>tomy5.github.io</code>、社内に置いたらそのサーバー）から、画面・計算エンジンのプログラム、フォント、アイコンを読み込むだけです。外のフォント・アクセス解析・エラーの報告は使っていません。</td></tr>
+            <tr><td>デスクトップ版の更新</td><td>起動の5秒後に GitHub API（<code>api.github.com</code>）で GitHub Releases の最新版を確認します。Windows インストーラー版は更新ファイルも自動でダウンロードします。ブックの内容は送信しません。</td></tr>
+            <tr><td>リンクを開いたときの通信</td><td>「Bluut について」の紹介ページ・ハンドブック・ライセンス、「関数一覧」の数式リファレンス、「GitHub」、「不具合を報告」、セル内の URL（⌘ または Ctrl を押しながらクリック）は、ブラウザ版では新しいタブで開きます。ブックのデータは送信しません。「不具合を報告」を押すと、GitHub の入力画面に Bluut のバージョンとビルド日、ブラウザと OS の情報、表示言語を渡します。ビルド時にコミット ID を取得できた場合は、それも渡します。</td></tr>
+            <tr><td>ブックのデータの送信</td><td><strong>ありません。</strong></td></tr>
+          </tbody>
+        </table></div>
+        <ul>
+          <li><strong>接続先の制限</strong>　HTML の Content-Security-Policy（CSP）は、ページの <code>fetch</code> などの接続先を同一オリジンに制限します。別ファイルから起動する計算エンジン（Worker）には適用されません。</li>
+          <li><strong>通信の検証</strong>　ブラウザの開発者ツールで「ネットワーク」を開くと、ファイルの読み込み・編集・保存中の通信先を確認できます。</li>
+        </ul>
+
+        <h3 id="contents">配布物ごとの違い</h3>
+        <div class="table-wrap"><table class="row-heads">
+          <thead><tr><th></th><th>アプリ本体</th><th>紹介ページ</th><th>ハンドブック・このページ</th></tr></thead>
+          <tbody>
+            <tr><td>公開の場所</td><td>あります</td><td>あります（about/）</td><td>あります（docs/）</td></tr>
+            <tr><td>社内向けの zip</td><td>入っています</td><td>入っていません</td><td>入っています</td></tr>
+            <tr><td>Content-Security-Policy</td><td>アプリの HTML に設定</td><td>付けていません</td><td>付けていません</td></tr>
+          </tbody>
+        </table></div>
+
+        <hr>
+
+        <h2 id="editions">利用形態</h2>
+        <div class="table-wrap"><table class="row-heads">
+          <thead><tr><th></th><th>ブラウザで公開版を使う</th><th>社内サーバーへの配備</th><th>デスクトップ版を使う</th></tr></thead>
+          <tbody>
+            <tr><td>場所</td><td><code>https://tomy5.github.io/bluut/</code></td><td>社内の Web サーバーの好きな場所（<a href="#intranet">置き方</a>）</td><td>利用者のパソコン</td></tr>
+            <tr><td>準備</td><td>要りません</td><td>zip の中身を置くだけ（サーバーのプログラムやデータベースは要りません。HTTPS が要ります）</td><td>Mac 版または Windows 版を GitHub Releases から取得します</td></tr>
+            <tr><td>バージョン</td><td>いつも最新。開発者が更新するたびに変わります</td><td>置いたバージョンのまま。更新する時期を自分で決められます</td><td>Windows インストーラー版は「再起動して更新」で適用します。ほかは手動で入れ替えます</td></tr>
+            <tr><td>ネット</td><td>一度開けば、つながらなくても使えます</td><td>インターネットにつながらない社内でも使えます</td><td>オフラインでも使えます。更新の確認と取得には接続が必要です</td></tr>
+            <tr><td>気をつけること</td><td>アプリのプログラムは GitHub から届きます。CSP も配信される HTML に含まれ、配信内容の改変や同一オリジンへの送信は防げません</td><td>新しいバージョンで直ったことを取り込むには、置き直しが要ります（<a href="https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md">変更の履歴</a>）</td><td>Mac 版（Apple Silicon）は通常アドホック署名、Windows 版（x64）は未署名です。OS の設定により警告が表示されたり、起動が制限されたりすることがあります</td></tr>
+          </tbody>
+        </table></div>
+
+        <hr>
+
+        <h2 id="browsers">ブラウザごとの違い</h2>
+        <div class="table-wrap"><table class="row-heads">
+          <thead><tr><th></th><th>Chrome・Edge</th><th>Safari・Firefox</th></tr></thead>
+          <tbody>
+            <tr><td>表を開く・直す・書き出す</td><td>できます</td><td>できます</td></tr>
+            <tr><td>保存</td><td>手元のファイルに直接保存し、上書きできます</td><td>Bluut 形式（.bluut）のファイルをダウンロードします</td></tr>
+            <tr><td>アプリとしてインストール</td><td>できます。ファイルのダブルクリックでも開けます</td><td>Safari（Mac）はできます。Firefox はブラウザのタブで使います</td></tr>
+          </tbody>
+        </table></div>
+        <p>手順は、ハンドブックの<a href="index.html#about-data">保存とファイル</a>と<a href="index.html#screens-files-install">アプリとして入れる</a>にあります。</p>
+        <p>どのブラウザも、最新のバージョンで使うことを前提にしています。自動のテストは Chromium（Chrome・Edge のもと）で流しています。</p>
+
+        <hr>
+
+        <h2 id="intranet">社内サーバーへの配備</h2>
+        <p>Bluut は、HTML・JavaScript・フォントなどの静的なファイルだけでできています。動かすためのサーバーのプログラムやデータベースは要らず、社内の Web サーバー（IIS・nginx・Apache など）にファイルを置くだけで使えます。公開版（GitHub Pages）は、開発者が更新するたびに中身が変わります。社内で使うバージョンを決めて管理したいときは、社内のサーバーに置いてください。</p>
+        <ol>
+          <li><strong>配布用 ZIP を用意する</strong>：<code>app/web/</code> で <code>npm run package</code> を実行すると、<code>app/web/release/bluut-（バージョン）.zip</code> ができます。中身は <code>bluut/</code> のフォルダで、アプリ、ハンドブックとその画像、LICENSE・NOTICE・置き方の短い説明（README.txt）が入っています。サンプルも同梱しています。紹介ページ・動画は入れていません（公開の場所で見られます）。GitHub Releases には一部のバージョンのみ掲載しています。</li>
+          <li><strong>配置する</strong>　<code>bluut/</code> の内容を Web サーバーの任意のパスに配置します（例：<code>https://intra.example.co.jp/tools/bluut/</code>）。どこに置いても同じファイルで動きます。</li>
+          <li><strong>HTTPS で配る</strong>：アプリとしてのインストール、ネットにつながらないときの起動（Service Worker）、手元のファイルへの上書き保存（Chrome・Edge）は、ブラウザが HTTPS のときしか使わせません。HTTP で配ると、表を開く・直す・ダウンロードで保存することはできますが、これらは使えません。</li>
+          <li><strong>MIME タイプ（Content-Type）を確認する</strong>：多くのサーバーは初めから正しく返します。返さないときは、下の表のとおりに設定します。</li>
+        </ol>
+        <div class="table-wrap"><table>
+          <thead><tr><th>拡張子</th><th>Content-Type</th></tr></thead>
+          <tbody>
+            <tr><td><code>.js</code></td><td><code>text/javascript</code></td></tr>
+            <tr><td><code>.wasm</code></td><td><code>application/wasm</code></td></tr>
+            <tr><td><code>.webmanifest</code></td><td><code>application/manifest+json</code></td></tr>
+            <tr><td><code>.woff2</code></td><td><code>font/woff2</code></td></tr>
+            <tr><td><code>.svg</code></td><td><code>image/svg+xml</code></td></tr>
+            <tr><td><code>.html</code>・<code>.css</code>・<code>.png</code>・<code>.txt</code></td><td>ふつうの設定（<code>text/html</code>・<code>text/css</code>・<code>image/png</code>・<code>text/plain</code>）</td></tr>
+          </tbody>
+        </table></div>
+        <ul>
+          <li><strong>Worker の接続先も制限する</strong>　アプリの HTML と、Worker を含む JavaScript の両方に、Web サーバーで次のレスポンスヘッダーを設定します。<code>'wasm-unsafe-eval'</code> はマクロの WebAssembly 実行に必要です。開発者ツールの「ネットワーク」で両方のレスポンスを確認してください。<br><code>Content-Security-Policy: connect-src 'self'; script-src 'self' 'wasm-unsafe-eval'</code></li>
+          <li><strong>インターネットにつながらない社内でも</strong>：すべての機能が動きます。アプリは置いた場所以外へ通信しません。外へのリンク（「Bluut について」の紹介ページ・GitHub・不具合を報告）は、押しても開けないだけで、ほかの動きは止まりません。紹介ページは公開の場所のものを開きます。</li>
+          <li><strong>動作検証</strong>　サブディレクトリ（<code>/tools/bluut/</code>）に配置した状態で、CSV の読み込みとオフライン起動を自動テストしています。</li>
+        </ul>
+
+        <hr>
+
+        <h2 id="update">配布と更新</h2>
+        <ul>
+          <li><strong>社内サーバー上の Bluut を更新する</strong>：先に下記の「ファイル形式」を確認し、必要なデータの移行を済ませてから、配布用フォルダの中身を新しい zip の内容に入れ替えます。利用者が次に Bluut を開くと、新しいバージョンが適用されます。</li>
+          <li><strong>バージョン</strong>：「ヘルプ」→「バージョン」で、使用中のバージョンとビルド日を確認できます。ビルド時に取得できた場合はコミット ID も表示されます。1.0.0 が最初の正式版で、それまでは開発版です。バージョンごとの変更は<a href="https://github.com/tomy5/bluut/blob/main/docs/CHANGELOG.md">変更の履歴</a>に書きます。</li>
+          <li><strong>ファイル形式</strong>：正式版の公開までは、.bluut ファイルの仕様が変わることがあります。注意点はハンドブックの<a href="index.html#screens-files-formats">形式ごとに残るもの</a>にあります。更新する前に、変更の履歴の「専用ファイルの形」を確かめてください。</li>
+        </ul>
+
+        <hr>
+
+        <h2 id="license">ライセンスと費用</h2>
+        <ul>
+          <li><strong>Apache License 2.0</strong>：費用はかからず、会社の仕事でも使えます。ソースコードはすべて <a href="https://github.com/tomy5/bluut">GitHub</a> で読めます。</li>
+          <li><strong>同梱ライブラリとフォント</strong>：React と QuickJS 関連のライブラリ（MIT License）、TypeScript（Apache License 2.0）、フォントの Noto Sans JP、Noto Sans Mono、Outfit（SIL Open Font License 1.1）を同梱しています。全文は「ヘルプ」→「Bluut について」からライセンスのリンクを開くと読めます。開発だけで使うものも含めた一覧は、<code>app/web/</code> で <code>npm run licenses</code> で出せます。</li>
+        </ul>
+
+        <hr>
+
+        <h2 id="support">保守体制</h2>
+        <ul>
+          <li><strong>体制</strong>：個人で開発しています。不具合や要望は <a href="https://github.com/tomy5/bluut/issues">GitHub の Issues</a> へ。脆弱性は公開の Issue に書かず、<a href="https://github.com/tomy5/bluut/security/policy">セキュリティの方針</a>のとおり非公開で知らせてください。直すのは最新のバージョンだけです。</li>
+        </ul>
+    </main>
+  </div>
+</body>
+</html>

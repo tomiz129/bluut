@@ -1,0 +1,99 @@
+name: 夜間統合
+
+on:
+  schedule:
+    - cron: "0 18 * * *" # 日本時間の翌日 3:00
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-integration
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  integrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      statuses: read
+    steps:
+      # 書き込み権限のあるジョブでは候補のソースを取得・実行しない。
+      - name: 登録された SHA を検査し、成功した場合だけ main を早送り
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          queue=integration/nightly
+          stop() { echo "::error::$1"; exit 1; }
+          candidate() {
+            gh api "$repo/git/matching-refs/heads/$queue" --jq '.[] | select(.ref == "refs/heads/integration/nightly") | .object.sha'
+          }
+          head=$(candidate)
+          ref=main
+          sha=$GITHUB_SHA
+          if [[ -n "$head" && "$head" != "$sha" ]]; then
+            # 開発履歴を取り込まず、直前の公開版だけを親とする1コミットに限定する。
+            release=$(gh api "$repo/git/commits/$head")
+            jq -e --arg base "$GITHUB_SHA" '[.parents[].sha] == [$base]' <<< "$release" >/dev/null ||
+              stop "候補の親が現在の main だけになっていません。"
+            source=$(jq -r '.message | split("\n") | map(select(length > 0)) | last' <<< "$release")
+            [[ "$source" =~ ^Source:\ ([0-9a-f]{40})$ ]] || stop "開発元の SHA がありません。"
+            source=${BASH_REMATCH[1]}
+            tree=$(gh api "$repo/git/commits/$source" --jq .tree.sha)
+            [[ "$tree" == "$(jq -r .tree.sha <<< "$release")" ]] || stop "候補と開発元の内容が異なります。"
+            relation=$(gh api "$repo/compare/$source...develop?per_page=1" --jq .status)
+            [[ "$relation" == identical || "$relation" == ahead ]] || stop "開発元が develop の履歴にありません。"
+            version() {
+              gh api "$repo/contents/app/web/package.json?ref=$1" -H 'Accept: application/vnd.github.raw+json' |
+                jq -ce '.version | select(test("^(0|[1-9][0-9]*)([.](0|[1-9][0-9]*)){2}$")) | split(".") | map(tonumber)'
+            }
+            old=$(version "$GITHUB_SHA")
+            new=$(version "$head")
+            jq -en --argjson old "$old" --argjson new "$new" '$new > $old' >/dev/null ||
+              stop "公開済みの版より新しいバージョンが必要です。"
+            ref=$queue
+            sha=$head
+          fi
+
+          # 候補のブランチで実行し、保護ルールの必須チェックを候補の SHA に付ける。
+          echo "検査対象 $ref $sha"
+          attempt=1
+          if [[ "$ref" == main ]]; then
+            run=$(gh api -H 'X-GitHub-Api-Version: 2026-03-10' "$repo/actions/workflows/ci.yml/dispatches" -f ref=main --jq .workflow_run_id)
+          else
+            registration=$(gh api "$repo/actions/workflows/ci.yml/runs?branch=$queue&event=push&head_sha=$sha&per_page=1" --jq '.workflow_runs[0]')
+            run=$(jq -er .id <<< "$registration")
+            attempt=$(jq -er '.run_attempt + 1' <<< "$registration")
+            gh api -X POST "$repo/actions/runs/$run/rerun" --silent
+          fi
+          [[ "$run" =~ ^[0-9]+$ ]] || stop "テストの実行番号を取得できません。"
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" >> "$GITHUB_STEP_SUMMARY"
+          while true; do
+            result=$(gh api "$repo/actions/runs/$run")
+            [[ "$(jq -r .head_sha <<< "$result")" == "$sha" ]] || stop "テスト対象の SHA が変わりました。"
+            # 再実行直後に前回の成功が返っても、今回の結果が届くまで待つ。
+            if [[ "$(jq -r .run_attempt <<< "$result")" == "$attempt" && "$(jq -r .status <<< "$result")" == completed ]]; then
+              [[ "$(jq -r .conclusion <<< "$result")" == success ]] || stop "全件テストが成功していません。"
+              break
+            fi
+            sleep 60
+          done
+
+          if [[ "$ref" == main ]]; then exit 0; fi
+          # 登録だけの実行や、一部だけの成功では統合しない。
+          gh api "$repo/actions/runs/$run/attempts/$attempt/jobs" | jq -e '
+            [.jobs[] | select(.conclusion == "success") | .name] |
+            contains(["dependencies", "test", "desktop (windows-latest)", "windows-exe / package (win)"])
+          ' || stop "必要な検査結果が揃っていません。"
+          gh api "$repo/commits/$sha/statuses?per_page=100" | jq -e '
+            first(.[] | select(.context == "desktop (local macOS)")) | .creator.login == "tomy5" and .state == "success"
+          ' || stop "統合担当の Mac でこの候補の単体テストが成功していません。"
+          quick=$(gh api "$repo/actions/workflows/quick.yml/runs?branch=$queue&event=push&head_sha=$sha&per_page=1" --jq '.workflow_runs[0].conclusion')
+          [[ "$quick" == success ]] || stop "軽量チェックが成功していません。"
+          [[ "$(candidate)" == "$sha" ]] || stop "統合候補が変わりました。"
+          [[ "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || stop "main が変わりました。"
+          gh api --method PATCH "$repo/git/refs/heads/main" -f sha="$sha" -F force=false --jq .object.sha
