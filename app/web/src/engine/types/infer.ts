@@ -7,10 +7,9 @@ import {
   type ColumnFormat,
   type ColumnMeta,
   type ColumnType,
-  type CurrencyCode,
 } from "../../shared/schema";
 import { parseNumber } from "./parseNumber";
-import { parseBoolean, parseCurrency, parseDate, parseDatetime, parseTime, type ParseContext } from "./values";
+import { SYMBOL_TO_CURRENCY, parseBoolean, parseCurrency, parseDate, parseDatetime, parseTime, type ParseContext } from "./values";
 
 /** yearless：年のない日付（12/5）があるため、日付にせずテキストにした列（ファイルを開くとき。知らせに使う） */
 /** assumedCurrency：「¥」（円と人民元）・「$」（米ドルとほかの国のドル）のように通貨が1つに決まらない記号から、円・米ドルとして読んだ列（知らせに使う） */
@@ -43,9 +42,6 @@ function isStrictNumber(s: string): boolean {
 }
 
 const PERCENT_VALUE = /^[^%]+%$/;
-
-/** 値に付いた通貨の記号から通貨を決める（読み込みで、列の通貨と違う記号を見つけるためにも使う） */
-export const SYMBOL_TO_CURRENCY: Record<string, CurrencyCode> = { "¥": "JPY", 円: "JPY", $: "USD", "€": "EUR" };
 
 /** 選択肢の一覧を作る（出てきた順。色は共通の初期色） */
 export function makeOptions(labels: Iterable<string>, autoColors = true): ChoiceOption[] {

@@ -16,7 +16,7 @@ import {
   type ParseContext,
 } from "../types/values";
 import { MAX_INTEGER_DIGITS, numberParse, parseExponent, parseNumber } from "../types/parseNumber";
-import { CHOICE_MAX_DISTINCT, isChoiceDistribution, isChoiceLabel, SYMBOL_TO_CURRENCY } from "../types/infer";
+import { CHOICE_MAX_DISTINCT, isChoiceDistribution, isChoiceLabel } from "../types/infer";
 import { defaultColumnName, msg } from "../../shared/i18n";
 
 /** 桁が多いため丸めて読んだ値の数・10万字を超えた値の数（列ごと） */
@@ -208,11 +208,7 @@ export class TableImportSink {
       const raw = text.slice(s, e);
       switch (kind) {
         case KIND_CURRENCY: {
-          const parsed = parseCurrency(raw, true);
-          // 列の通貨と違う記号の値（円の列の「€20」など）は、型に合わない値にする。数値だけを取り込むと、通貨の違いを見落とすため。
-          // 型に合わない値のある列は、呼ぶ側がテキストの列として読み直して知らせる（「¥」と「円」はどちらも円）
-          const symbolCurrency = parsed?.symbol ? SYMBOL_TO_CURRENCY[parsed.symbol] : undefined;
-          value = parsed === null || (symbolCurrency !== undefined && symbolCurrency !== this.metas[col]!.format.currency) ? null : parsed.value;
+          value = parseCurrency(raw, true, this.metas[col]!.format.currency)?.value ?? null;
           if (value !== null && numberParse.rounded) this.rounded[col]!++;
           break;
         }

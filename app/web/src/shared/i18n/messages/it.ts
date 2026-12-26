@@ -1199,6 +1199,7 @@ Premi Shift+clic per selezionare un intervallo, ${mod}+clic per selezionare uno 
     tooManyFractionDigits: (max: number, input: string) => `Fino a ${max} cifre decimali: “${input}”. Arrotondala a ${max} cifre`,
     tooManySignificantDigits: (max: number, input: string) => `I numeri con più di ${max} cifre significative non possono essere memorizzati esattamente: “${input}”`,
     notNumber: (input: string) => `Non si può leggere come un numero: "${input}"`,
+    currencyMismatch: (input: string, currency: string) => `La valuta di «${input}» non corrisponde. Usa il simbolo di ${currency} oppure omettilo.`,
     notCurrency: (input: string) => `Non si può leggere come valuta: "${input}"`,
     notDate: (input: string) => `Non si può leggere come una data: “${input}”. Esempio: 2026-12-05`,
     notDateTime: (input: string) => `Non si può leggere come data e ora: “${input}”. Esempio: 2026-12-05 14:30`,

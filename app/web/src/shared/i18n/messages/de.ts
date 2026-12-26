@@ -1197,6 +1197,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     tooManyFractionDigits: (max: number, input: string) => `Bis zu ${max} Dezimalstellen: „${input}“. Runden Sie es auf ${max} Stellen ab.`,
     tooManySignificantDigits: (max: number, input: string) => `Zahlen mit mehr als ${max} signifikanten Ziffern können nicht exakt gespeichert werden: „${input}“`,
     notNumber: (input: string) => `Kann nicht als Zahl gelesen werden: „${input}“`,
+    currencyMismatch: (input: string, currency: string) => `Falsche Währung für „${input}“. Verwenden Sie das Währungssymbol für ${currency} oder lassen Sie es weg.`,
     notCurrency: (input: string) => `Kann nicht als Währung gelesen werden: "${input}"`,
     notDate: (input: string) => `Kann nicht als Datum gelesen werden: „${input}“. Beispiel: 2026-12-05`,
     notDateTime: (input: string) => `Kann nicht als Datum und Uhrzeit gelesen werden: „${input}“. Beispiel: 2026-12-05 14:30`,

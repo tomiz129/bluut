@@ -1191,6 +1191,7 @@ export default {
     tooManyFractionDigits: (max: number, input: string) => `小数最多 ${max} 位：“${input}”。请舍入到 ${max} 位后输入`,
     tooManySignificantDigits: (max: number, input: string) => `有效数字超过 ${max} 位的数无法精确保存，不能输入：“${input}”`,
     notNumber: (input: string) => `无法作为数值读取：“${input}”`,
+    currencyMismatch: (input: string, currency: string) => `“${input}”的货币不匹配。请使用 ${currency} 的货币符号或省略符号。`,
     notCurrency: (input: string) => `无法作为货币读取：“${input}”`,
     notDate: (input: string) => `无法作为日期读取：“${input}”。例：2026-12-05`,
     notDateTime: (input: string) => `无法作为日期时间读取：“${input}”。例：2026-12-05 14:30`,

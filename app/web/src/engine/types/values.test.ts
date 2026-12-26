@@ -109,8 +109,10 @@ describe("parseInput", () => {
       message: "有効数字が15桁を超える数は正確に持てないため、入れられません：「1234567890.123456」",
     });
     // 通貨は小数10桁まで
-    expect(parse("currency", "$0.1234567891")).toEqual({ ok: true, value: 0.1234567891 });
-    expect(parse("currency", "$0.30000000000000004")).toMatchObject({ ok: false, message: expect.stringMatching(/^小数は10桁までです/) });
+    const usd = { format: { ...DEFAULT_FORMAT, currency: "USD" as const } };
+    expect(parse("currency", "$12.50", usd)).toEqual({ ok: true, value: 12.5 });
+    expect(parse("currency", "$0.1234567891", usd)).toEqual({ ok: true, value: 0.1234567891 });
+    expect(parse("currency", "$0.30000000000000004", usd)).toMatchObject({ ok: false, message: expect.stringMatching(/^小数は10桁までです/) });
     // 桁が多くても数の形でないものは、ふつうの「読めません」
     expect(parse("number", "12345678901234567a")).toMatchObject({ ok: false, message: expect.stringMatching(/^数値として読めません/) });
   });
@@ -120,7 +122,6 @@ describe("parseInput", () => {
     ["￥980", 980],
     ["-¥1,200", -1200],
     ["¥-1,200", -1200],
-    ["$12.50", 12.5],
     ["3000", 3000],
   ])("通貨：%s → %d", (input, expected) => {
     expect(parse("currency", input)).toEqual({ ok: true, value: expected });

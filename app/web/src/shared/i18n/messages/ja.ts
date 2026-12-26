@@ -1220,6 +1220,7 @@ export const ja = {
     tooManyFractionDigits: (max: number, input: string) => `小数は${max}桁までです：「${input}」。${max}桁までに丸めて入れてください`,
     tooManySignificantDigits: (max: number, input: string) => `有効数字が${max}桁を超える数は正確に持てないため、入れられません：「${input}」`,
     notNumber: (input: string) => `数値として読めません：「${input}」`,
+    currencyMismatch: (input: string, currency: string) => `通貨が一致しません。「${input}」には ${currency} の通貨記号を使うか、記号を省いてください。`,
     notCurrency: (input: string) => `金額として読めません：「${input}」`,
     notDate: (input: string) => `日付として読めません：「${input}」。例：2026/12/5`,
     notDateTime: (input: string) => `日時として読めません：「${input}」。例：2026/12/5 14:30`,

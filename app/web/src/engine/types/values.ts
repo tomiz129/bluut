@@ -5,7 +5,7 @@
 //   テキスト：文字列 / 数値・通貨：数 / 日付：1970-01-01 からの日数 /
 //   日時：1970-01-01 00:00 からのミリ秒（タイムゾーンを持たない「壁の時計」の時刻。Excel と同じ） / 真偽値：1 か 0 / 選択肢：選択肢の ID
 
-import { CURRENCIES, DEFAULT_DATETIME_PATTERN, DEFAULT_TIME_PATTERN, type ColumnFormat, type ColumnMeta, type DatePattern, type DatetimePattern } from "../../shared/schema";
+import { CURRENCIES, DEFAULT_DATETIME_PATTERN, DEFAULT_TIME_PATTERN, type CurrencyCode, type ColumnFormat, type ColumnMeta, type DatePattern, type DatetimePattern } from "../../shared/schema";
 import { textOverLimit, textTooLongMessage } from "../../shared/textLimit";
 import { MAX_EXPONENT, MAX_FRACTION_DIGITS, MAX_INTEGER_DIGITS, MAX_SIGNIFICANT_DIGITS, parseExponent, parseNumber, plainNumber } from "./parseNumber";
 import { msg } from "../../shared/i18n";
@@ -283,11 +283,19 @@ export function numberInRange(v: number): boolean {
   return exponent <= MAX_EXPONENT && exponent >= -MAX_EXPONENT;
 }
 
+/** 値に付いた通貨の記号から通貨を決める（読み込みで、列の通貨と違う記号を見つけるためにも使う） */
+export const SYMBOL_TO_CURRENCY: Record<string, CurrencyCode> = { "¥": "JPY", 円: "JPY", $: "USD", "€": "EUR" };
+
 const CURRENCY_PREFIX = /^(-?)\s*[¥$€]\s*/;
 const YEN_SUFFIX = /\s*円$/;
 
 /** 通貨として読む。記号（¥ $ €）と「円」と桁区切りを除いて数にする */
-export function parseCurrency(input: string, round = false): { value: number; symbol: string | null } | null {
+export function parseCurrency(input: string, round = false, expected?: CurrencyCode) {
+  const result = readCurrency(input, round, expected);
+  return result === "mismatch" ? null : result;
+}
+
+function readCurrency(input: string, round: boolean, expected?: CurrencyCode): { value: number; symbol: string | null } | "mismatch" | null {
   let s = input.normalize("NFKC").trim();
   let symbol: string | null = null;
   const prefix = CURRENCY_PREFIX.exec(s);
@@ -296,9 +304,11 @@ export function parseCurrency(input: string, round = false): { value: number; sy
     s = prefix[1] + s.slice(prefix[0].length);
   }
   if (YEN_SUFFIX.test(s)) {
+    if (symbol !== null && SYMBOL_TO_CURRENCY[symbol] !== "JPY") return "mismatch";
     symbol ??= "円";
     s = s.replace(YEN_SUFFIX, "");
   }
+  if (expected && symbol && SYMBOL_TO_CURRENCY[symbol] !== expected) return "mismatch";
   const value = parseNumberInput(s, { round, currency: true });
   return value === null ? null : { value, symbol };
 }
@@ -405,7 +415,8 @@ export function parseInput(meta: ColumnMeta, input: string, ctx: ParseContext): 
       return { ok: false, message: tooManyDigitsMessage(input) ?? msg.check.notNumber(quote(input)) };
     }
     case "currency": {
-      const c = parseCurrency(input);
+      const c = readCurrency(input, false, meta.format.currency);
+      if (c === "mismatch") return { ok: false, message: msg.check.currencyMismatch(quote(input), meta.format.currency) };
       if (c !== null) return { ok: true, value: c.value };
       return { ok: false, message: tooManyDigitsMessage(input, true) ?? msg.check.notCurrency(quote(input)) };
     }

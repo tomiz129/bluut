@@ -1191,6 +1191,7 @@ export default {
     tooManyFractionDigits: (max: number, input: string) => `${max} décimales au maximum : « ${input} ». Arrondissez à ${max} décimales`,
     tooManySignificantDigits: (max: number, input: string) => `Les nombres de plus de ${max} chiffres significatifs ne peuvent pas être stockés exactement : « ${input} »`,
     notNumber: (input: string) => `Illisible comme nombre : « ${input} »`,
+    currencyMismatch: (input: string, currency: string) => `Devise incorrecte pour « ${input} ». Utilisez le symbole de ${currency} ou omettez-le.`,
     notCurrency: (input: string) => `Illisible comme montant : « ${input} »`,
     notDate: (input: string) => `Illisible comme date : « ${input} ». Exemple : 2026-12-05`,
     notDateTime: (input: string) => `Illisible comme date et heure : « ${input} ». Exemple : 2026-12-05 14:30`,

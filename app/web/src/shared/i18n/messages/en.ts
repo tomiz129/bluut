@@ -1191,6 +1191,7 @@ export default {
     tooManyFractionDigits: (max: number, input: string) => `Up to ${max} decimal places: “${input}”. Round it to ${max} places`,
     tooManySignificantDigits: (max: number, input: string) => `Numbers with more than ${max} significant digits can’t be stored exactly: “${input}”`,
     notNumber: (input: string) => `Can’t read as a number: “${input}”`,
+    currencyMismatch: (input: string, currency: string) => `Currency mismatch for “${input}”. Use the symbol for ${currency} or omit it.`,
     notCurrency: (input: string) => `Can’t read as currency: “${input}”`,
     notDate: (input: string) => `Can’t read as a date: “${input}”. Example: 2026-12-05`,
     notDateTime: (input: string) => `Can’t read as a date and time: “${input}”. Example: 2026-12-05 14:30`,

@@ -1199,6 +1199,7 @@ Shift+클릭으로 범위 선택, ${mod}+클릭으로 하나씩 선택. ${mac ? 
     tooManyFractionDigits: (max: number, input: string) => `최대 ${max}소수 자리: “${input}”. ${max}자리로 반올림하십시오.`,
     tooManySignificantDigits: (max: number, input: string) => `${max}개 이상의 유의한 자리수를 가진 숫자는 정확하게 저장할 수 없습니다: “${input}”`,
     notNumber: (input: string) => `숫자로 읽을 수 없습니다: “${input}”`,
+    currencyMismatch: (input: string, currency: string) => `“${input}”의 통화가 일치하지 않습니다. ${currency} 통화 기호를 사용하거나 기호를 생략하세요.`,
     notCurrency: (input: string) => `통화로 읽을 수 없습니다: "${input}"`,
     notDate: (input: string) => `날짜로 읽을 수 없습니다: “${input}”. 예시: 2026-12-05`,
     notDateTime: (input: string) => `날짜와 시간을 읽을 수 없습니다: “${input}”. 예시: 2026-12-05 14:30`,
