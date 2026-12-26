@@ -1,17 +1,33 @@
-// クリップボードに書く（文字と、テーブルまるごと）
+import { pastedCells, rememberCopy, type CellCopy } from "../shared/cellClipboard";
 
-/** クリップボードに書く。値の用意を待つあいだも、操作の直後として扱われるよう ClipboardItem を使う */
-export async function writeClipboard(text: Promise<string>): Promise<void> {
-  if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+// Safari でも操作直後に書き込みを開始できるよう、Worker の応答は ClipboardItem 内で待つ。
+export async function writeCells(data: Promise<CellCopy>): Promise<boolean> {
+  if (typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function" && typeof crypto.randomUUID === "function") {
+    const id = crypto.randomUUID();
     try {
-      const blob = text.then((t) => new Blob([t], { type: "text/plain" }));
-      await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
-      return;
+      await writeClipboardTable(data.then(({ text }) => {
+        const escaped = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+        return { text, html: `<pre data-bluut-copy="${id}">${escaped}</pre>` };
+      }));
+      rememberCopy(id, await data);
+      return true;
     } catch {
-      // 下の方法で試す
+      // HTML を書けない場合もコピーは可能。表示で精度が落ちるときは切り取らない。
     }
   }
-  await navigator.clipboard.writeText(await text);
+  const { text, exact } = await data;
+  await navigator.clipboard.writeText(text);
+  return exact === undefined;
+}
+
+export async function readCells(): Promise<string> {
+  if (!navigator.clipboard.read) return navigator.clipboard.readText();
+  const items = await navigator.clipboard.read();
+  const item = items.find(i => i.types.includes("text/plain"));
+  if (!item) return "";
+  const text = await (await item.getType("text/plain")).text();
+  const html = item.types.includes("text/html") ? await (await item.getType("text/html")).text() : "";
+  return pastedCells(text, html);
 }
 
 /** テーブルをまるごとクリップボードに書く（タブ区切りのテキストと、Bluut のテーブルを埋めた HTML） */

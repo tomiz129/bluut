@@ -56,7 +56,7 @@ import { TypeMenu } from "./components/TypeIcon";
 import type { UnsavedChoice } from "./files/bookFiles";
 import { ShowReason } from "./components/ActionButton";
 import { message, nf, switchingMessage, tooLongMessage, transposedMessage } from "./appText";
-import { writeClipboard } from "./writeClipboard";
+import { writeCells } from "./writeClipboard";
 import { createCommands } from "./commands/commandList";
 import { gridMenu, tableMenuItems } from "./menus/menuItems";
 import { createRibbonItems } from "./ribbon/ribbonItems";
@@ -839,12 +839,14 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         // 行と列を入れ替えた表示では、見えているとおりの並びでコピーする
         if (cut && !sameSource()) return;
         const copied = need().request({ type: "copyCells", tableId, range, confirmed });
-        const text = copied.then((r) => (transposed ? transposeTsv(r.text) : r.text));
-        writeClipboard(text)
-          .then(async () => {
+        const data = copied.then(({ text, exact }) => transposed
+          ? { text: transposeTsv(text), exact: exact && transposeTsv(exact) }
+          : { text, exact });
+        writeCells(data)
+          .then(async (preserved) => {
             if (cut && blocked()) return;
             let cleared = false;
-            if (cut && sameSource() && !grid.current?.isEditing && !textPanel.current?.hasDraft()) {
+            if (cut && preserved && sameSource() && !grid.current?.isEditing && !textPanel.current?.hasDraft()) {
               const { cutVersion } = await copied;
               const result = await need().request({ type: "clearCells", tableId, range, cutVersion });
               if (!result.skipped) {

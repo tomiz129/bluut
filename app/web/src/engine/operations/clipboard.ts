@@ -4,7 +4,7 @@ import { msg } from "../../shared/i18n";
 import { quoteTsv } from "../../shared/tsv";
 import { clipboardColumn } from "../io/clipboard/columnText";
 import type { Table } from "../store/table";
-import { parseInput, type ParseContext, type CellRaw } from "../types/values";
+import { conversionText, parseInput, type ParseContext, type CellRaw } from "../types/values";
 import { CellChanges, Skipped, decideTypeStep, typeNotice, type Decided } from "./cells";
 import { insertColumnsStep, insertRowsStep } from "./structure";
 import { combine, EditError, type Step } from "./steps";
@@ -104,12 +104,16 @@ export function pasteRange(
   };
 }
 
-export function copyRange(table: Table, r: CellRange, confirmed: boolean): string {
+export function copyRange(table: Table, r: CellRange, confirmed: boolean, includePrecision = false) {
   const cells = Math.max(0, r.rowEnd - r.rowStart) * Math.max(0, r.colEnd - r.colStart);
   if (!confirmed && cells > CLIPBOARD_CONFIRM_CELLS) {
     throw new EditError(msg.workbook.copyTooMany(CLIPBOARD_CONFIRM_CELLS.toLocaleString("ja-JP")));
   }
-  const readers = table.columns.slice(r.colStart, r.colEnd).map((column) => clipboardColumn(table, column, false));
+  const columns = table.columns.slice(r.colStart, r.colEnd);
+  const readers = columns.map(column => clipboardColumn(table, column, false));
+  const numeric = includePrecision ? columns.flatMap(({ meta }, i) =>
+    meta.type === "currency" || meta.type === "number" ? [i] : []) : [];
+  let exactRows: string[] | undefined;
   const rows: string[] = [];
   const single = readers.length === 1;
   const line: string[] = [];
@@ -118,8 +122,27 @@ export function copyRange(table: Table, r: CellRange, confirmed: boolean): strin
     for (let c = 0; c < readers.length; c++) {
       line[c] = quoteTsv(readers[c]!(slot), single && r.rowEnd - r.rowStart > 1);
     }
-    rows.push(line.join("\t"));
+    const shown = line.join("\t");
+    let changed = false;
+    for (const c of numeric) {
+      const { data, meta } = columns[c]!;
+      const raw = data.value(slot);
+      if (raw === null) continue;
+      const exact = conversionText(meta, raw);
+      if (line[c] !== exact) {
+        line[c] = exact;
+        changed = true;
+      }
+    }
+    // 同じ行は文字列を共有し、表記に差がない範囲では2本目の TSV を作らない。
+    if (changed) exactRows ??= rows.slice();
+    exactRows?.push(changed ? line.join("\t") : shown);
+    rows.push(shown);
   }
-  if (single && line[0] === "") rows.push("");
-  return rows.join("\n");
+  if (single && line[0] === "") {
+    rows.push("");
+    exactRows?.push("");
+  }
+  const text = rows.join("\n");
+  return exactRows ? { text, exact: exactRows.join("\n") } : { text };
 }

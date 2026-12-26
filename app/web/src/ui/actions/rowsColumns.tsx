@@ -1,6 +1,7 @@
 // 行・列を足す・消す・移すことと、選んだセルに入れること（今日の日付・続きを入れる・デコード・貼り付け）
 
 import type { ReactNode } from "react";
+import { readCells } from "../writeClipboard";
 import { msg } from "../../shared/i18n";
 import { nowFor, nowTimeFor, type CellRange, type NowText } from "../../shared/protocol";
 import { MOD, nf, switchingMessage } from "../appText";
@@ -211,8 +212,7 @@ export function rowColumnActions(
   };
 
   const pasteFromClipboard = () => {
-    navigator.clipboard
-      .readText()
+    readCells()
       .then((text) => grid.current?.pasteText(text))
       .catch(() => setError(msg.app.clipboardReadFailed(`${MOD}V`)))
       .finally(() => grid.current?.focus());

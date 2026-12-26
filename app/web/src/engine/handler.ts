@@ -656,7 +656,7 @@ export function createEngine(options: EngineOptions = {}) {
           return { ok: false, message: e.message };
         }
       case "copyCells":
-        return { cutVersion, text: wb.copyCells(request.tableId, request.range, request.confirmed) };
+        return { cutVersion, ...wb.clipboardCells(request.tableId, request.range, request.confirmed) };
       case "addRows":
         wb.addRows(request.tableId, request.at, 1);
         return { workbook: wb.info() };

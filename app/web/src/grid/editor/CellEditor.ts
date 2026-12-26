@@ -9,6 +9,7 @@ import { type FunctionSignature } from "../../shared/functionInfo";
 import type { ColumnMeta } from "../../shared/schema";
 import type { ConstantHint, TableHint } from "../../shared/formula/formulaComplete";
 import { FORMULA_START } from "../../shared/formula/formulaMessages";
+import { pastedCells } from "../../shared/cellClipboard";
 import { msg } from "../../shared/i18n";
 import { ChoiceList } from "./ChoiceList";
 import { FormulaAssist } from "./FormulaAssist";
@@ -548,7 +549,7 @@ export class CellEditor {
   private readonly onPaste = (e: ClipboardEvent): void => {
     if (this.editing) return; // 入力中はふつうに文字として貼る
     e.preventDefault();
-    const text = e.clipboardData?.getData("text/plain") ?? "";
+    const text = e.clipboardData ? pastedCells(e.clipboardData.getData("text/plain"), e.clipboardData.getData("text/html")) : "";
     if (text !== "") this.host.paste(text);
   };
 

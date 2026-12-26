@@ -1316,8 +1316,12 @@ export class Workbook {
   /** 範囲の値をタブ区切りのテキストにする（真偽値は TRUE / FALSE） */
   copyCells(tableId: string, cellRange: CellRange, confirmed = false): string {
     const table = this.table(tableId);
-    const r = this.clampRange(table, cellRange);
-    return copyRange(table, r, confirmed);
+    return copyRange(table, this.clampRange(table, cellRange), confirmed).text;
+  }
+
+  clipboardCells(tableId: string, cellRange: CellRange, confirmed = false) {
+    const table = this.table(tableId);
+    return copyRange(table, this.clampRange(table, cellRange), confirmed, true);
   }
 
   // ---- 行 ----

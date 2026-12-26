@@ -686,7 +686,7 @@ export type EngineResultMap = {
     | { ok: true; workbook: WorkbookInfo; filled: number }
     | { ok: false; needOverwrite: number }
     | { ok: false; message: string };
-  copyCells: { text: string; cutVersion: number };
+  copyCells: { text: string; exact?: string; cutVersion: number };
   addRows: { workbook: WorkbookInfo };
   promoteHeaders: EditResult & ({ ok: true; changed: number } | { ok: false });
   deleteRows: { workbook: WorkbookInfo };
