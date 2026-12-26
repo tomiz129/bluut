@@ -521,6 +521,12 @@ describe("2026-12-10 に足した関数", () => {
     }
   });
 
+  it("TEXT：丸めてゼロになったときだけ負号を取り除く", () => {
+    expect(value('TEXT(-0.4, "0")')).toBe("0");
+    expect(value('TEXT(-0.5, "0")')).toBe("-1");
+    expect(value('TEXT(-0.0004, "0.0%")')).toBe("0.0%");
+  });
+
   it("TEXT：列の書式と同じ形で文字にする", () => {
     expect(run('TEXT([日付], "yyyy-MM")')).toMatchObject({ value: "2026-01", type: "テキスト" });
     expect(value('TEXT([日時], "yyyy-MM-dd")')).toBe("2026-01-31");

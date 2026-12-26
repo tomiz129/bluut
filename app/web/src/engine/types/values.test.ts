@@ -190,6 +190,16 @@ describe("formatValue", () => {
     expect(formatValue(fixed, 1.2222, 4)).toBe("1.2");
   });
 
+  it("丸めてゼロになる数値・通貨・% は表示だけ負号を省く", () => {
+    const number = meta("number", { format: { ...DEFAULT_FORMAT, decimals: 0 } });
+    expect(formatValue(number, -0.4)).toBe("0");
+    expect(formatValue(number, -0.5)).toBe("-1");
+    expect(editText(number, -0.4)).toBe("-0.4");
+    expect(formatValue(meta("currency"), -0.4)).toBe("¥0");
+    expect(formatValue(meta("currency"), -0.5)).toBe("-¥1");
+    expect(formatValue(meta("number", { format: { ...DEFAULT_FORMAT, decimals: 1, percent: true } }), -0.0004)).toBe("0.0%");
+  });
+
   it("通貨：通貨ごとの記号と小数の桁数、マイナス", () => {
     expect(formatValue(meta("currency"), -1200)).toBe("-¥1,200");
     const usd = meta("currency", { format: { ...DEFAULT_FORMAT, currency: "USD" } });

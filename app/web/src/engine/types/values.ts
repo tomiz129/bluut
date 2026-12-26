@@ -648,6 +648,9 @@ export function isoDatetime(value: number): string {
   return `${y}-${pad2(mo)}-${pad2(d)} ${pad2(h)}:${pad2(m)}:${pad2(s)}${ms === 0 ? "" : `.${pad3(ms)}`}`;
 }
 
+// Intl の丸め結果で負号を省くか判定する。元の値は編集や計算のために保持する。
+const DISPLAY_ZERO = /^-?0(?:\.0+)?$/;
+
 /**
  * 値を表示用の文字列に直す。真偽値は TRUE / FALSE（グリッドはチェックボックスで描く）。
  * autoDecimals：小数の桁数が「自動」の数値の列で、列の中でいちばん長い小数の桁数（Table.autoDecimals。
@@ -665,13 +668,15 @@ export function formatValue(meta: ColumnMeta, raw: CellRaw, autoDecimals?: numbe
         if (exponent) return exponentText(v, meta.format.decimals ?? autoDecimals ?? mantissaDigits(v));
       }
       const f = numberFormat(meta.format.decimals ?? autoDecimals ?? null, meta.format.thousands);
-      return meta.format.percent ? `${f.format(toPercent(raw as number))}%` : f.format(raw as number);
+      const text = f.format(meta.format.percent ? toPercent(v) : v);
+      const body = text.startsWith("-") && DISPLAY_ZERO.test(text) ? text.slice(1) : text;
+      return meta.format.percent ? `${body}%` : body;
     }
     case "currency": {
       const c = CURRENCIES[meta.format.currency];
       const n = raw as number;
       const body = numberFormat(meta.format.decimals ?? c.decimals, true).format(Math.abs(n));
-      return `${n < 0 ? "-" : ""}${c.symbol}${body}`;
+      return `${n < 0 && !DISPLAY_ZERO.test(body) ? "-" : ""}${c.symbol}${body}`;
     }
     case "date":
       return formatDate(raw as number, meta.format);

@@ -236,15 +236,15 @@ export function parseExponent(s: string, round = false): number | undefined {
 
 /**
  * 数を、読み込み直せる普通の10進数の形にする（1e21 や 1e-7 のような指数表記にしない）。
- * 桁は String(n) と同じ（元の数に戻せる最短の桁）
+ * 桁は String(n) と同じ（元の数に戻せる最短の桁）。% の絞り込みでは乗算の誤差を避け、小数点を2桁ずらす。
  */
-export function plainNumber(n: number): string {
-  const s = String(n);
+export function plainNumber(n: number, shift = 0): string {
+  const s = shift && n !== 0 ? n.toExponential() : String(n);
   const e = s.indexOf("e");
   if (e < 0) return s;
   const negative = s.startsWith("-");
   const mantissa = s.slice(negative ? 1 : 0, e);
-  const exponent = Number(s.slice(e + 1));
+  const exponent = Number(s.slice(e + 1)) + shift;
   const dot = mantissa.indexOf(".");
   const digits = dot < 0 ? mantissa : mantissa.slice(0, dot) + mantissa.slice(dot + 1);
   // 小数点の位置（digits の先頭から何桁目の後ろか）
