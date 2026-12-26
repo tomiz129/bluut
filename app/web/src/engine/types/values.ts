@@ -708,3 +708,10 @@ export function editText(meta: ColumnMeta, raw: CellRaw): string {
       return formatValue(meta, raw);
   }
 }
+
+/** 表示で省略した桁を残し、通貨は別の通貨として読み直されないよう記号も付ける。 */
+export function conversionText(meta: ColumnMeta, raw: CellRaw): string {
+  if (meta.type !== "currency") return editText(meta, raw);
+  const n = raw as number;
+  return `${n < 0 ? "-" : ""}${CURRENCIES[meta.format.currency].symbol}${plainNumber(Math.abs(n))}`;
+}

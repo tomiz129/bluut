@@ -1,4 +1,4 @@
-// 列の型を変える。値は「表示の文字列にして、新しい型で読み直す」ことで変換する。
+// テキストと選択肢には編集用の文字列を使う。ほかの型は従来の表示形式で読み直す。
 // ただし数値・通貨・真偽値の間は、文字列を通さずに数のまま移す（「¥1,200」を数値として読めない、などを避ける）。
 // 日付と日時の間も値のまま移す（日付は 0:00 の日時に、日時は時刻を除いた日付にする）。
 
@@ -13,7 +13,7 @@ import {
 import { makeOptions } from "./infer";
 import { createColumn, type Column } from "../store/column";
 import type { Table } from "../store/table";
-import { MS_PER_DAY, isoTime, formatValue, parseCurrency, parseInput, parseNumberInput, type CellRaw, type ParseContext } from "./values";
+import { MS_PER_DAY, conversionText, formatValue, parseCurrency, parseInput, parseNumberInput, type CellRaw, type ParseContext } from "./values";
 import { msg } from "../../shared/i18n";
 
 const MAX_EXAMPLES = 5;
@@ -58,7 +58,7 @@ export function convertColumn(table: Table, index: number, type: ColumnType, ctx
     for (let r = 0; r < table.rowCount && labels.size <= MAX_CHOICES; r++) {
       const slot = table.slot(r);
       if (old.isNull(slot)) continue;
-      const label = from.type === "time" ? isoTime(old.get(slot) as number) : formatValue(from, old.get(slot)).trim();
+      const label = conversionText(from, old.get(slot)).trim();
       if (label !== "") labels.add(label);
     }
     if (labels.size > MAX_CHOICES) {
@@ -95,7 +95,7 @@ export function convertColumn(table: Table, index: number, type: ColumnType, ctx
       if ((raw as number) !== days * MS_PER_DAY) timesDropped++;
       value = days;
     } else {
-      const text = from.type === "time" ? isoTime(raw as number) : formatValue(from, raw);
+      const text = type === "text" || type === "choice" || from.type === "time" ? conversionText(from, raw) : formatValue(from, raw);
       const parsed = parseInput(meta, text, ctx);
       // 小数の桁が多い数は、空にせず丸める（ファイルを開くときと同じ）。丸める数は先に見せて確かめる
       const roundedValue = parsed.ok || !isNumeric(type) ? null : type === "number" ? parseNumberInput(text, { round: true, exponent: true }) : (parseCurrency(text, true)?.value ?? null);
