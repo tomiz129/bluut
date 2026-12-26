@@ -172,7 +172,7 @@ released は、次のどれかなら true にする。
 - タグのコミットから、`app/` 配下に変更がない。番号を上げるかどうかはファイルの置き場所で決めるため、app/README.md の変更も数える。[バージョンの更新条件](../development-guidelines.md#バージョン)を参照
 - git がない
 
-GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth: 0 と fetch-tags: true を付ける。タグのコミットがないと、比べられないため。main だけが先に届くとタグのないままビルドされるので、main とタグは一緒に push する。
+GitHub Pages のビルドでは、pages.yml の actions/checkout に fetch-depth: 0 と fetch-tags: true を付ける。タグのコミットがないと、比べられないため。公開用のタグは [開発ガイドライン](../development-guidelines.md#バージョン)に従い、開発元ではなく公開コミットに付ける。ビルド後にタグを付けても、公開済みの表示は変わらない。
 
 ### 「バージョン」の画面
 

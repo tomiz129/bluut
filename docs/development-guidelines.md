@@ -40,7 +40,7 @@
 
 | 実行のきっかけ | 対象 | 検査内容 |
 | --- | --- | --- |
-| push・プルリクエスト | 変更したブランチ・PR | [軽量チェック](../.github/workflows/quick.yml)。依存関係の検査と Web 版の型チェック |
+| push・プルリクエスト | 変更したブランチ・PR | [軽量チェック](../.github/workflows/quick.yml)。公開候補の作成・差し替え、依存関係の検査と Web 版の型チェック |
 | 毎日午前3時（日本時間） | [夜間統合](../.github/workflows/nightly.yml)の候補。候補がなければ main | [テスト](../.github/workflows/ci.yml)。依存関係、型チェック、単体テスト、E2E、Windows 版の作成と動作確認 |
 | Actions → テスト → Run workflow | 選択したブランチ | クラウドの全件テストのみ。main は更新しない |
 
@@ -80,7 +80,15 @@ Windows x64 のインストーラーと単体 exe は、[動作確認](../app/de
 
 ## ブランチ
 
-開始時に `git status`、`git worktree list`、`git fetch origin main` で状態を確認する。作業場所は [AGENTS.md の方針](../AGENTS.md#作業場所とブランチ)に従う。新しい作業ブランチが必要な場合は最新の `origin/main` から作り、同じ依頼のレビュー修正は元のブランチで行う。開発担当への push 指示はその作業ブランチだけを対象とする。小さな修正はまとめてコミットし、未 push の場合は報告する。
+開始時に `git status`、`git worktree list`、`git fetch origin` で状態を確認する。作業場所は [AGENTS.md の方針](../AGENTS.md#作業場所とブランチ)に従う。
+
+| ブランチ | 役割 |
+| --- | --- |
+| `develop` | 日常の開発。旧 main の履歴もここに残す。機能ごとにコミットし、未 push の場合は報告する。作業ブランチと PR の基準も最新の develop とする |
+| `integration/nightly` | 公開候補。承認された develop の内容を固定し、その後の開発から切り離す。main と同じなら候補なし |
+| `main` | 0.7.50 を起点とする公開履歴。1リリース1コミット。直接開発しない |
+
+開発履歴と公開履歴に共通の祖先はない。相互にマージ、リベースしない。公開版との差分は `git diff origin/main develop` で比較する。既存のクローンは、移行前のローカルブランチを別名で残し、取得した新しいリモートブランチから作り直す。
 
 ### main の保護ルール
 
@@ -97,17 +105,19 @@ GitHub の `Protect main` は `main` の削除と強制 push を禁止する。�
 
 ### 統合担当の手順
 
-1. 最新の main と対象ブランチを取得し、引き継いだコミットと差分を照合する。複数の依頼は順に扱う。
-2. main が進んでいれば統合用ブランチで双方の変更を合わせる。他の担当者のブランチは書き換えない。
-3. main への統合・push を依頼された変更だけを、バージョン更新も含めて候補にする。既存の `origin/integration/nightly` があればその内容も確認し、未統合分を引き継ぐ。
-4. `git push origin HEAD:refs/heads/integration/nightly` で候補を登録する。強制 push はしない。
-5. 統合担当の Mac で、ルートから `bash app/desktop/scripts/test-mac.sh` を実行する。[スクリプト](../app/desktop/scripts/test-mac.sh)は登録済みの SHA と HEAD の一致を確認し、一時ディレクトリで `npm test` を実行して同じ SHA に結果を登録する。Node.js 26 と GitHub CLI（tomy5）が必要。候補が変わったら再実行する。日中は候補の SHA と検査結果を報告し、統合完了と区別する。
+1. `develop` で公開する変更を確認する。バージョンと変更履歴を確定し、許可された範囲でコミット・push する。未承認の変更が含まれる場合は候補を作らない。
+2. `git fetch origin` 後に `git diff origin/main origin/develop` で全差分を確認する。既存候補があれば `git diff origin/integration/nightly origin/develop` も確認する。候補の差し替えには対象を明示した依頼が必要。
+3. ルートで `sha=$(bash .github/scripts/release-candidate.sh '変更の要約')` を実行する。[候補作成スクリプト](../.github/scripts/release-candidate.sh)は origin/main だけを親とし、develop と同じツリーを持つコミットを作る。件名は「版番号 変更の要約」、本文の `Source:` は開発元の SHA。`git show --stat "$sha"` で確認する。
+4. 通常は `git push origin "$sha:refs/heads/integration/nightly"` で登録する。未公開の候補を直す場合も親は同じ main とし、旧候補にコミットを積まない。差し替え時に限り、確認済みの旧候補の完全な SHA を使い `git push --force-with-lease=refs/heads/integration/nightly:旧SHA origin "$sha:refs/heads/integration/nightly"` とする。main は常に早送りだけを許す。
+5. 統合担当の Mac で `bash app/desktop/scripts/test-mac.sh "$sha"` を実行する。[スクリプト](../app/desktop/scripts/test-mac.sh)は作業中の HEAD に依存せず、登録済みの候補を一時ディレクトリに展開して `npm test` の結果をその SHA に登録する。Node.js 26 と GitHub CLI（tomy5）が必要。差し替え後は再検査する。候補登録と統合完了は区別して報告する。
+
+夜間統合は候補の親、開発元が develop の履歴にあること、ツリーの一致、公開版からのバージョン更新を検証する。登録後に develop が進んでも対象は変わらない。
 
 夜間統合は統合担当が登録した最新の Mac 版の成功結果を確認する。結果がない、実行中、失敗のいずれでも統合しない。事前に登録が済めば夜間に Mac を起動しておく必要はない。
 
 GitHub の保護ルールでは手動実行だけでは必須チェックを満たせない。候補の push 時は「テスト」に検査対象を登録し、午前3時に「夜間統合」が同じ SHA の実行を Re-run all jobs で再実行する。[必須4チェック](#main-の保護ルール)と Windows 版の検証を含む全件テスト、候補の軽量チェックが成功した場合だけ main を早送りする。分岐、検査中の候補や main の更新、権限不足の場合は統合しない。リモートの main が進んだら、次の作業前に取得し直す。
 
-急ぎの統合は Actions → 夜間統合 → Run workflow で main を選ぶ。ワークフロー自体の更新など自動統合できない場合は、登録した候補の「テスト」で Re-run all jobs を選ぶ。同じ SHA の検査成功と最新の main を確認し、許可された範囲で早送りして push する。
+急ぎの統合は Actions → 夜間統合 → Run workflow で main を選ぶ。ワークフロー自体の更新など自動統合できない場合は、登録した候補の「テスト」で Re-run all jobs を選ぶ。同じ SHA の検査成功と上記の候補条件を確認し、明示的な依頼があれば `git push origin "$sha:refs/heads/main"` で早送りする。
 
 ### サイトの公開
 
@@ -126,10 +136,10 @@ main での[夜間統合](../.github/workflows/nightly.yml)が成功すると、
 - **マイナー**は製品の成熟度や互換性への影響を踏まえ、ユーザーが「区切り」を指示したときに上げる。パッチは0に戻す。機能数やコミット数では決めない。
 - **メジャー**は正式版への移行（1.0.0）や製品の世代交代に使う。
 
-テストや開発用文書だけの変更では原則として番号を上げない。ハンドブックや紹介サイトだけの更新も同様。ビルド用スクリプトなどの変更は、配布するアプリに影響するかで判断する。
+テストや開発用文書だけの変更では原則として番号を上げない。ハンドブックや紹介サイトだけの更新も同様で、次のリリースに含める。単独で公開する場合はパッチを上げる。ビルド用スクリプトなどの変更は、配布するアプリに影響するかで判断する。
 
 専用ファイル形式とマクロ API のバージョンは、それぞれの互換性に応じてアプリとは別に管理する。従来の `.bluut` を開けなくする変更は、実装前に影響と移行方法を示して承認を得たうえで区切りとし、[変更履歴](CHANGELOG.md)に対象と更新前の対処を書く。
 
 コミット、タグ作成、push はそれぞれ明示された範囲で行う。
 
-[配布手順](../app/desktop/README.md#統合担当の配布手順)の `prepare` で番号と変更履歴の日本時間の日付を更新する。未公開欄がなければ「使う人に見える変更はありません。」と記録する。タグは `vX.Y.Z` とし、公開時は `git push --atomic origin main vX.Y.Z` で同時に送る。社内向け ZIP は明示の依頼がある場合だけ公開する。
+[配布手順](../app/desktop/README.md#統合担当の配布手順)の `prepare` で番号と変更履歴の日本時間の日付を更新する。未公開欄がなければ「使う人に見える変更はありません。」と記録する。タグは依頼された場合に限り、統合済みの公開コミットに `vX.Y.Z` として付けて送る。古いタグは付け替えない。社内向け ZIP は明示の依頼がある場合だけ公開する。
