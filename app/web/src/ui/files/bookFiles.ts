@@ -230,6 +230,22 @@ export class BookFiles {
     }
   }
 
+  /** 一覧からのドロップ。ファイルの取得中にブックや対象の表が変わったら取り込まない。 */
+  async importViewerFile(read: () => Promise<OpenedFile>): Promise<void> {
+    const generation = this.bookGeneration;
+    const tableId = this.ui.activeTableId();
+    let picked: OpenedFile;
+    try {
+      picked = await read();
+    } catch {
+      if (generation === this.bookGeneration) this.ui.error(msg.app.folderError);
+      return;
+    }
+    if (generation === this.bookGeneration && tableId === this.ui.activeTableId()) {
+      await this.importFiles([picked.file]);
+    }
+  }
+
   /** 読み取り専用の入力として扱い、保存先・ブック名・既存の履歴を引き継ぐ。 */
   importFiles = async (files: File[]): Promise<void> => {
     const engine = this.ui.engine();

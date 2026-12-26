@@ -127,3 +127,58 @@
   /* 枠は 1px の線だけ（外側の輪を重ねると太く見えるため） */
   outline: none;
 }
+
+.sidebar .sidebar-heading {
+  padding-left: 0;
+}
+
+.sidebar .sidebar-heading h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.section-toggle,
+.file-entry {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.section-toggle:hover,
+.file-entry:hover {
+  background: var(--hover);
+}
+
+.section-toggle svg,
+.file-entry svg {
+  flex: none;
+}
+
+.table-list[hidden] {
+  display: none;
+}
+
+.file-entries {
+  max-height: 36vh;
+  overflow-y: auto;
+}
+
+.file-entry:focus {
+  background: var(--selected);
+}
+
+.file-entry span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

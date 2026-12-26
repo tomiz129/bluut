@@ -73,6 +73,7 @@ import { FIND_COMMANDS } from "./commands/commandRules";
 import { ColumnNameEditor, NEW_COLUMN } from "./components/NameEditors";
 import { Ribbon } from "./ribbon/Ribbon";
 import { RibbonContent } from "./ribbon/RibbonContent";
+import { FileViewer, VIEWER_DRAG, type ViewerFile } from "./layout/FileViewer";
 import { ConstantList, Sidebar, TableList } from "./layout/Sidebar";
 import { useColumnChecks } from "./layout/useColumnChecks";
 import { StatusBar, type EngineStatus } from "./layout/StatusBar";
@@ -213,7 +214,12 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   }, []);
   const [loadSeconds, setLoadSeconds] = useState<number | null>(null);
   const importInput = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
+  const [dragging, setDragging] = useState<"open" | "import" | null>(null);
+  const draggedFile = useRef<ViewerFile | null>(null);
+  const onDragFile = useCallback((entry: ViewerFile | null) => {
+    draggedFile.current = entry;
+    if (!entry) setDragging(null);
+  }, []);
   /** 列名の変更を始める（グリッドの操作から呼ぶので、いつも最新の関数を指す） */
   const startColumnRename = useRef<(col: number, text?: string) => void>(() => {});
   /** 選んだセルの続きを、最後の行まで入れる（右下のつまみのダブルクリックと ⌘D） */
@@ -1024,9 +1030,18 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     if (debug) window.__bluut = { grid: g };
   }, []);
 
+  const canImportDrop = (event: DragEvent) => draggedFile.current !== null &&
+    !cmd("importFiles").disabledReason && event.target instanceof Element && !!event.target.closest(".grid-area");
+
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
-    setDragging(false);
+    setDragging(null);
+    if (event.dataTransfer.types.includes(VIEWER_DRAG)) {
+      const entry = draggedFile.current;
+      if (entry && canImportDrop(event)) void files.importViewerFile(entry.open);
+      draggedFile.current = null;
+      return;
+    }
     // 手元のファイルに保存できるなら、ファイルの場所も受け取る。「開く」から選んだときと同じく、新しいブックとして開く（開けないファイルは理由を出して断る）
     void files.openDropped(event.dataTransfer);
   };
@@ -1331,6 +1346,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
               void files.importFiles(picked);
             }}
           />
+          <FileViewer locale={uiLocale} onOpen={files.open} onDragFile={onDragFile} />
           <TableList
             onImport={files.importFiles}
             tables={tables}
@@ -1362,9 +1378,17 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           className={`main${dragging ? " dragging" : ""}`}
           onDragOver={(e) => {
             e.preventDefault();
-            setDragging(true);
+            if (e.dataTransfer.types.includes(VIEWER_DRAG)) {
+              const allowed = canImportDrop(e);
+              e.dataTransfer.dropEffect = allowed ? "copy" : "none";
+              setDragging(allowed ? "import" : null);
+              return;
+            }
+            setDragging("open");
           }}
-          onDragLeave={() => setDragging(false)}
+          onDragLeave={(e) => {
+            if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setDragging(null);
+          }}
           onDrop={onDrop}
         >
           {csvSource && (
@@ -1376,6 +1400,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           )}
           <div className="table-body">
             <div className="grid-area">
+              {dragging === "import" && <div className="import-drop-hint">{msg.app.dropTables}</div>}
               <GridHost table={activeTable} healthDots={healthDots} activeBands={activeBands} transposed={transposed} actions={gridActions} onFrame={onFrame} onReady={onReady} />
               {findBar && activeTable && engine && (
                 <FindBar
