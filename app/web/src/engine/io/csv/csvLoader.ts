@@ -174,7 +174,7 @@ async function readCsvWithRetry<S extends CsvSink>(
   }
 }
 
-/** 区切り文字の指定。"auto" なら1行目にタブとカンマのどちらが多いかで決める（拡張子が .txt のときなど） */
+/** 区切り文字の指定。"auto" なら見出しにタブとカンマのどちらが多いかで決める（拡張子が .txt のときなど） */
 export type DelimiterChoice = Delimiter | "auto";
 
 /** ファイル名から区切り文字を決める。.tsv はタブ、.csv はカンマ、それ以外は内容から */
@@ -207,7 +207,7 @@ async function readCsv(
   options: { onProgress?: LoadProgress | undefined; shouldStop?: (() => boolean) | undefined; delimiter?: DelimiterChoice | undefined; encoding?: CsvEncoding | undefined },
 ): Promise<CsvEncoding | null> {
   const choice = options.delimiter ?? ",";
-  let tokenizer: CsvTokenizer | null = choice === "auto" ? null : new CsvTokenizer(sink, choice);
+  let tokenizer: CsvTokenizer | null = null;
   let encoding: CsvEncoding | null = null;
   let decoder: TextDecoder | undefined;
   let loaded = 0;
@@ -233,8 +233,12 @@ async function readCsv(
         throw error;
       }
       firstNonAscii?.add(block, text.length);
-      tokenizer ??= new CsvTokenizer(sink, detectDelimiter(text));
-      tokenizer.push(text);
+      if (!tokenizer) {
+        // 見出し前の改行だけを除く。引用符・区切り文字・空白がある行は見出しとして扱う。
+        text = text.replace(/^[\r\n]+/, "");
+        if (text !== "") tokenizer = new CsvTokenizer(sink, choice === "auto" ? detectDelimiter(text) : choice);
+      }
+      tokenizer?.push(text);
       loaded += block.byteLength;
       const now = performance.now();
       if (options.onProgress && now - lastReport >= PROGRESS_INTERVAL_MS) {
