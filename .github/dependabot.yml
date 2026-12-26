@@ -7,6 +7,8 @@ updates:
       - /app/desktop
     schedule:
       interval: weekly
+    pull-request-branch-name:
+      template: "deps/{name}"
     groups:
-      compatible-updates:
+      update:
         update-types: [minor, patch]
