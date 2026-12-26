@@ -9,7 +9,7 @@ import type { FileFormat } from "../../shared/protocol";
 import { canSaveToFiles, type FileVersion, versionOf, pickFileToOpen, pickFileToSave, writeToFile } from "./localFile";
 
 /** 開くファイル。handle は、あとで上書きできるファイルの場所（Chrome・Edge で選ぶ画面・ドロップから開いたときだけ） */
-export type OpenedFile = { file: File; handle: FileHandle | null };
+export type OpenedFile = { file: File; handle: FileHandle | null; viewerKey?: string | undefined };
 
 /** どのブラウザでもできること */
 interface CommonFileAccess {

@@ -942,6 +942,8 @@ export default {
     transposedOff: "Back to the normal view",
     bookName: "Workbook name, taken from the file opened or saved",
     saveTarget: (file: string) => `Saving to: ${file}`,
+    fileOpenHint: "Double-click, press Enter or tap to open. Drag onto the grid to import.",
+    bookOpenHint: "Double-click, press Enter or tap to open. This file opens as a whole workbook and cannot be imported as a table.",
     chooseFolder: "Choose folder",
     noFolder: "No folder selected",
     noFiles: "No supported files",

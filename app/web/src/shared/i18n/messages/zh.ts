@@ -942,6 +942,8 @@ export default {
     transposedOff: "已恢复原来的显示",
     bookName: "工作簿名称，即打开或保存的文件名",
     saveTarget: (file: string) => `保存到的文件：${file}`,
+    fileOpenHint: "双击、按 Enter 键或轻触即可打开。 拖到表格上即可导入。",
+    bookOpenHint: "双击、按 Enter 键或轻触即可打开。 此格式只能作为整个工作簿打开，不能作为表格导入。",
     chooseFolder: "选择文件夹",
     noFolder: "未选择文件夹",
     noFiles: "没有支持的文件",

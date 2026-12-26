@@ -173,6 +173,16 @@
   overflow-y: auto;
 }
 
+.file-entry[aria-current="true"]::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .file-entry:focus {
   background: var(--selected);
 }

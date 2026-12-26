@@ -967,6 +967,8 @@ export const ja = {
     transposedOff: "元の表示に戻しました",
     bookName: "ブックの名前。開くか保存したファイルの名前です",
     saveTarget: (file: string) => `保存先のファイル：${file}`,
+    fileOpenHint: "ダブルクリック、Enter またはタップで開きます。 表へドラッグすると取り込めます。",
+    bookOpenHint: "ダブルクリック、Enter またはタップで開きます。 ブック全体を開く形式のため、表には取り込めません。",
     chooseFolder: "フォルダーを選択",
     noFolder: "フォルダー未選択",
     noFiles: "対応するファイルがありません",

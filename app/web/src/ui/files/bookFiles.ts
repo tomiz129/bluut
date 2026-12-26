@@ -36,6 +36,8 @@ export type FileTarget = {
 
 /** 画面に出すための今の状態 */
 export type BookFilesState = {
+  /** 一覧で開いた項目。保存先を持てないブラウザでも、読み込み成功時にだけ更新する。 */
+  viewerKey?: string | undefined;
   csvSource?: (OpenedFile & { asCopy: boolean }) | null;
   /** 保存先のファイル（手元のファイルに保存できるブラウザだけ）。null は新しいブックか、保存先のないブック */
   target: FileTarget | null;
@@ -202,11 +204,11 @@ export class BookFiles {
   }
 
   /** 別のブックを開いた。保存先を覚え直す（手元のファイルに保存できないブラウザでは覚えない） */
-  bookOpened(target: FileTarget | null): void {
+  bookOpened(target: FileTarget | null, viewerKey?: string): void {
     this.bookGeneration++;
     this.changedWhileSaving = false;
     this.outsideNoticed = null;
-    this.update({ csvSource: null, target: this.access.canWriteInPlace ? target : null, downloaded: false });
+    this.update({ csvSource: null, viewerKey, target: this.access.canWriteInPlace ? target : null, downloaded: false });
   }
 
   // ---- 開く ----
@@ -379,7 +381,7 @@ export class BookFiles {
     if (encoding && this.state.csvSource === source) await this.openPicked(source, source.asCopy, encoding);
   };
 
-  private async openPicked({ file, handle }: OpenedFile, asCopy = false, encoding?: CsvFileEncoding): Promise<void> {
+  private async openPicked({ file, handle, viewerKey }: OpenedFile, asCopy = false, encoding?: CsvFileEncoding): Promise<void> {
     const engine = this.ui.engine();
     if (!engine || this.ui.isBusy()) return;
     if (this.isSaving) {
@@ -408,7 +410,7 @@ export class BookFiles {
       this.ui.setSwitching(false);
       return;
     }
-    await this.load(file, handle, csv ? "openCsv" : excel ? "openExcel" : null, { asCopy, encoding });
+    await this.load(file, handle, csv ? "openCsv" : excel ? "openExcel" : null, { asCopy, encoding, viewerKey });
   }
 
   /**
@@ -416,7 +418,7 @@ export class BookFiles {
    * reload なら、開いていた表・スクロールの位置・選んだセルを残し、真ん中の進み具合は出さない（1手ずつ書き戻すマクロで、画面がちらつかないように）
    */
   private async load(file: File, handle: FileHandle | null, kind: "openCsv" | "openExcel" | null,
-    { reload = false, asCopy = false, encoding }: { reload?: boolean; asCopy?: boolean; encoding?: CsvFileEncoding | undefined } = {},
+    { reload = false, asCopy = false, encoding, viewerKey }: { viewerKey?: string | undefined; reload?: boolean; asCopy?: boolean; encoding?: CsvFileEncoding | undefined } = {},
   ): Promise<void> {
     const engine = this.ui.engine();
     if (!engine) {
@@ -470,8 +472,8 @@ export class BookFiles {
         version: handle ? fileVersion(file) : null,
         overwriteChecked: false,
         font: "font" in r && typeof r.font === "string" ? r.font : null,
-      });
-      if ("inferredShiftJis" in r && r.inferredShiftJis) this.update({ csvSource: { file, handle, asCopy } });
+      }, reload ? this.state.viewerKey : viewerKey);
+      if ("inferredShiftJis" in r && r.inferredShiftJis) this.update({ csvSource: { file, handle, asCopy, viewerKey } });
       this.ui.showBook(r, reload);
       // 読み込みを始めてから、表が描けるまでを測る
       if (kind && r.activeTableId) this.ui.measureLoad(r.activeTableId, startedAt);
@@ -1046,7 +1048,7 @@ export class BookFiles {
       pending = undefined;
       if (generation !== this.bookGeneration) return false;
       // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
-      this.update({ csvSource: null, target: { handle, name: handle.name, format, version, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
+      this.update({ csvSource: null, viewerKey: isNew ? undefined : this.state.viewerKey, target: { handle, name: handle.name, format, version, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
       this.savedNotice(msg.app.savedTo(handle.name), r.renamed, format === "bluut");
       return true;
     } catch (e) {

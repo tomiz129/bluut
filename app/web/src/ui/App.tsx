@@ -450,7 +450,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   }, [activeTable]);
   const {
     files, csvSource, openFileInput, FILE_SAVE, headerTask,
-    fileTarget, downloaded, savingInBackground, saveNow, saveToFile,
+    fileTarget, viewerKey, downloaded, savingInBackground, saveNow, saveToFile,
   } = useBookFiles(status.kind === "ready", () => ({
       saveStatus: () => saveStatusRef.current,
       engine: () => engineRef.current,
@@ -1365,7 +1365,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
               void files.importFiles(picked);
             }}
           />
-          <FileViewer locale={uiLocale} onOpen={files.open} onDragFile={onDragFile} />
+          <FileViewer current={viewerKey} locale={uiLocale} onOpen={files.open} onDragFile={onDragFile} />
           <TableList
             onImport={files.importFiles}
             tables={tables}

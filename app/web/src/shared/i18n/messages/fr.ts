@@ -942,6 +942,8 @@ export default {
     transposedOff: "Retour à l’affichage normal",
     bookName: "Nom du classeur, repris du fichier ouvert ou enregistré",
     saveTarget: (file: string) => `Fichier d’enregistrement : ${file}`,
+    fileOpenHint: "Double-cliquez, appuyez sur Entrée ou touchez le fichier pour l’ouvrir. Glissez-le sur la grille pour l’importer.",
+    bookOpenHint: "Double-cliquez, appuyez sur Entrée ou touchez le fichier pour l’ouvrir. Ce fichier s’ouvre comme un classeur entier et ne peut pas être importé comme tableau.",
     chooseFolder: "Choisir un dossier",
     noFolder: "Aucun dossier sélectionné",
     noFiles: "Aucun fichier compatible",

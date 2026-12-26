@@ -54,6 +54,6 @@ export function useBookFiles(ready: boolean, createUi: () => Omit<BookFilesUi, "
 
   return {
     files, csvSource: filesState.csvSource, openFileInput, FILE_SAVE, headerTask,
-    fileTarget, downloaded, savingInBackground, saveNow, saveToFile,
+    fileTarget, viewerKey: filesState.viewerKey, downloaded, savingInBackground, saveNow, saveToFile,
   };
 }
