@@ -302,7 +302,9 @@ export async function importCsv(
   specs: readonly ImportColumnSpec[],
   options: { encoding?: CsvFileEncoding | undefined; id: string; name: string; ctx: ParseContext; onProgress?: LoadProgress; delimiter?: DelimiterChoice; truncateLongText?: boolean },
 ): Promise<ReturnType<TableImportSink["finish"]> & { inferredShiftJis: boolean }> {
-  const { sink, encoding } = await readCsvWithRetry(blob, () => new TableImportSink(specs, options.ctx, options.truncateLongText), {
+  // 見本から推定した列（PreviewColumn）と、読み込み時に型を明示した列を区別する。
+  const inferred = specs.map(spec => "samples" in spec);
+  const { sink, encoding } = await readCsvWithRetry(blob, () => new TableImportSink(specs, options.ctx, inferred, options.truncateLongText), {
     onProgress: options.onProgress,
     delimiter: options.delimiter,
     encoding: options.encoding,

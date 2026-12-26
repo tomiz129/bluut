@@ -430,6 +430,20 @@ describe("いろいろな .xlsx を読む", () => {
     expect(notices).toEqual({ list: [expect.stringContaining("「金額」の列は、違う通貨や % の値が混ざっていたため")] });
   });
 
+  it("推定範囲の直後にある文字列セルの先頭ゼロと % の混在を検出し、列を原文で読み直す", () => {
+    const grid = new SheetGrid("S", [], false);
+    ["番号", "数量", "割合"].forEach((name, col) => grid.setText(0, col, name));
+    for (let row = 1; row <= PREVIEW_ROWS; row++) {
+      grid.setText(row, 0, String(1000 + row));
+      grid.setText(row, 1, "10");
+      grid.setText(row, 2, "10%");
+    }
+    ["0120", "12.5%", "5"].forEach((text, col) => grid.setText(PREVIEW_ROWS + 1, col, text));
+    const { table, failures } = regionToTable(grid, grid.regions()[0]!, { id: "t1", ctx });
+    expect(failures.map(f => [f.columnName, f.count])).toEqual([["番号", 1], ["数量", 1], ["割合", 1]]);
+    expect(table.readRows(PREVIEW_ROWS, 1)).toEqual([["0120"], ["12.5%"], ["5"]]);
+  });
+
   it("% とほかの数が混ざった列はテキスト、通貨とふつうの数は数値、% だけは % の数値にする", () => {
     const read = (cells: [number, number][]) => {
       const grid = new SheetGrid("S", [], false);

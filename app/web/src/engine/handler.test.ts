@@ -500,6 +500,23 @@ describe("createEngine", () => {
     expect(columns).toEqual(last.map((value) => ["支店20", value]));
   });
 
+  it.each(["openCsv", "pasteTable"] as const)("%s：推定範囲外の先頭ゼロやパーセント記号の混在は原文を残し、列ごとに件数を知らせる", async (type) => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const rows = Array.from({ length: 1200 }, (_, i) => `${1000 + i},10,10%,0.5`);
+    const text = ["番号,数量,割合,小数", ...rows, "0120,12.5%,5,0", "007,1,20%,0.25", "００７,１,２０％,０.５"].join("\n");
+    const result = type === "openCsv" ? await send({ type, file: csv(text), fileName: "一覧.csv" })
+      : await send({ type, html: "", text: text.replaceAll(",", "\t"), afterTableId: null });
+    if (!result.ok) throw new Error(result.message);
+    const tableId = "tableId" in result ? result.tableId : result.activeTableId!;
+    const table = result.workbook.tables.find(t => t.id === tableId)!;
+    expect(table.columns.map(c => c.type)).toEqual(["text", "text", "text", "number"]);
+    for (const expected of ["3件ある「番号」", "1件ある「数量」", "1件ある「割合」"]) expect(result.notice).toContain(expected);
+    expect(await send({ type: "getRows", tableId, start: 1200, count: 3 })).toEqual({
+      start: 1200, columns: [["0120", "007", "００７"], ["12.5%", "1", "１"], ["5", "20%", "２０％"], ["0.00", "0.25", "0.50"]],
+    });
+  });
+
   it("推測した型に合わない値が後ろの行にあれば、値を消さないようテキストの列にして知らせる", async () => {
     const { send } = setup();
     await send({ type: "open" });
