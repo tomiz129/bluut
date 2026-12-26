@@ -92,6 +92,15 @@ test("列ヘッダーをダブルクリックすると、その場で列名を�
 
 test("見出しの列名の入力欄で Tab・Shift+Tab を押すと、名前を決めて隣の列の入力欄へ移る。最後の列で Tab を押すと列が増える", async ({ page }) => {
   const input = page.getByRole("textbox", { name: "列名の変更" });
+  const tableSize = page.getByTestId("table-size");
+  const selectionSize = page.getByTestId("selection-size");
+  // 列全体の選択中は、表の大きさに代わって選択範囲が表示される。
+  async function expectColumnSelection(columns: number) {
+    await expect(tableSize).toHaveText(`5行 × ${columns}列`);
+    await expect(tableSize).toBeHidden();
+    await expect(selectionSize).toBeVisible();
+    await expect(selectionSize).toHaveText("選択：5行 × 1列");
+  }
 
   // 1列目から Tab で右隣へ。カーソルは名前の右端
   await clickHeader(page, 0, "double");
@@ -123,14 +132,14 @@ test("見出しの列名の入力欄で Tab・Shift+Tab を押すと、名前を
   await page.keyboard.press("Tab");
   await expect(input).toHaveValue("金額");
   await page.keyboard.press("Tab");
-  await expect(page.getByText(/行 × 5列/)).toBeVisible();
+  await expectColumnSelection(5);
   await expect(input).toBeFocused();
   await expect(input).toHaveValue("列5");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("メモ");
   // 足した列でまた Tab を押すと、もう1列増える
   await page.keyboard.press("Tab");
-  await expect(page.getByText(/行 × 6列/)).toBeVisible();
+  await expectColumnSelection(6);
   await expect(input).toHaveValue("列6");
   await page.keyboard.press("Shift+Tab");
   await expect(input).toHaveValue("メモ");
@@ -138,10 +147,13 @@ test("見出しの列名の入力欄で Tab・Shift+Tab を押すと、名前を
   // Esc でやめても、足した列は残る
   await page.keyboard.press("Escape");
   await expect(input).toBeHidden();
-  await expect(page.getByText(/行 × 6列/)).toBeVisible();
+  await expectColumnSelection(6);
 
   // 左端で Shift+Tab を押すと閉じる（足した列へ移ったときに右へスクロールしているので、左端へ戻してから）
   await page.getByRole("grid", { name: "表" }).press("Home");
+  await expect(selectionSize).toBeHidden();
+  await expect(tableSize).toBeVisible();
+  await expect(tableSize).toHaveText("5行 × 6列");
   await clickHeader(page, 0, "double");
   await expect(input).toHaveValue("日付");
   await page.keyboard.press("Shift+Tab");
