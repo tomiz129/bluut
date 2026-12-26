@@ -864,6 +864,7 @@ export default {
     invalidEditOpen: "La valeur en cours de saisie ne correspond pas au type. Corrigez-la, ou appuyez sur Échap pour annuler la saisie, puis ouvrez le fichier",
     noTableFor: (format: string) => `Aucun tableau à enregistrer en ${format}. Ajoutez-en un avec « + » dans la liste de gauche`,
     cannotOpenXlsb: (file: string) => `Impossible d’ouvrir « ${file} ». Les classeurs binaires .xlsb ne sont pas lisibles ; enregistrez-le en .xlsx dans Excel puis ouvrez-le`,
+    dropOnGrid: "Déposez le fichier sur la grille pour l’ouvrir",
     dropTables: "Importer comme tableaux",
     cannotImport: (file: string) => `${file} — Sélectionnez des fichiers CSV, TSV, TXT ou Excel`,
     cannotOpen: (file: string) => `Impossible d’ouvrir « ${file} ». Choisissez un fichier .bluut, .xlsx, .xls, .csv ou .tsv`,

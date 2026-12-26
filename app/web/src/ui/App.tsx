@@ -1035,6 +1035,23 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const canImportDrop = (event: DragEvent) => draggedFile.current !== null &&
     !cmd("importFiles").disabledReason && event.target instanceof Element && !!event.target.closest(".grid-area");
 
+  // 表・テーブル一覧が処理したドロップはそのままにし、ほかの場所でのファイルへの遷移を防ぐ。
+  useEffect(() => {
+    const rejectFile = (event: globalThis.DragEvent) => {
+      if (event.defaultPrevented || !event.dataTransfer?.types.includes("Files")) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "none";
+      setDragging(null);
+      if (event.type === "drop") setNotice(msg.app.dropOnGrid, "blocked");
+    };
+    window.addEventListener("dragover", rejectFile);
+    window.addEventListener("drop", rejectFile);
+    return () => {
+      window.removeEventListener("dragover", rejectFile);
+      window.removeEventListener("drop", rejectFile);
+    };
+  }, [setNotice]);
+
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
     setDragging(null);

@@ -864,6 +864,7 @@ export default {
     invalidEditOpen: "正在输入的值与类型不符。请修正值，或按 Esc 取消输入后再打开",
     noTableFor: (format: string) => `没有可保存为 ${format} 的表。请用左侧列表中的“＋”添加`,
     cannotOpenXlsb: (file: string) => `无法打开“${file}”。无法读取二进制格式的 .xlsb，请在 Excel 中另存为 .xlsx 格式后再打开`,
+    dropOnGrid: "将文件拖放到表格上即可打开",
     dropTables: "导入为表格",
     cannotImport: (file: string) => `${file} — 请选择 CSV、TSV、TXT 或 Excel 文件`,
     cannotOpen: (file: string) => `无法打开“${file}”。请选择 .bluut、.xlsx、.xls、.csv 或 .tsv 文件`,
