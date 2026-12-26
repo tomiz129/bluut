@@ -97,6 +97,8 @@ export class TableImportSink {
   private readonly failures: ImportFailure[] = [];
   /** 列ごとの、桁が多いため丸めて読んだ値の数 */
   private rounded: number[] = [];
+  /** 値を保持したまま、表示だけを整数に丸める円の金額。 */
+  private fractionalYen: number[] = [];
   private zoneConversions: number[] = [];
   // 空欄は除き、整数は小数部0桁として比較する。列ごとの最初の桁数だけ覚える。
   private readonly decimals: { places: number; mixed: boolean; trailingZero: boolean }[] = [];
@@ -208,8 +210,12 @@ export class TableImportSink {
       const raw = text.slice(s, e);
       switch (kind) {
         case KIND_CURRENCY: {
-          value = parseCurrency(raw, true, this.metas[col]!.format.currency)?.value ?? null;
-          if (value !== null && numberParse.rounded) this.rounded[col]!++;
+          const { currency, decimals } = this.metas[col]!.format;
+          value = parseCurrency(raw, true, currency)?.value ?? null;
+          if (value !== null) {
+            if (numberParse.rounded) this.rounded[col]!++;
+            if (currency === "JPY" && !decimals && !Number.isInteger(value)) this.fractionalYen[col]!++;
+          }
           break;
         }
         case KIND_TIME:
@@ -260,8 +266,11 @@ export class TableImportSink {
     this.rowCount++;
   }
 
-  /** 読み込んだテーブルと、型に合わなかった値の一覧と、桁が多いため丸めた値の数（列ごと。0 の列は除く） */
-  finish(id: string, name: string): { table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[]; mixedDecimals: string[]; zoneConversions: ImportRounded[] } {
+  /** 読み込んだテーブルと、型の不一致や丸めなどの通知対象（列ごと。0 件の列は除く） */
+  finish(id: string, name: string): {
+    table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[];
+    mixedDecimals: string[]; zoneConversions: ImportRounded[]; fractionalYen: ImportRounded[];
+  } {
     if (!this.headerDone) throw new TableImportError(msg.io.csvEmpty, 0);
     // 種類の割合は後続の行で下がり得るので、最後まで読んでから判定する。
     this.metas.forEach((meta, col) => {
@@ -294,6 +303,7 @@ export class TableImportSink {
     return {
       table, failures: this.failures.filter((f) => f.count > 0), mixedDecimals,
       rounded: counts(this.rounded), tooLong: counts(this.tooLong), zoneConversions: counts(this.zoneConversions),
+      fractionalYen: counts(this.fractionalYen),
     };
   }
 
@@ -319,6 +329,7 @@ export class TableImportSink {
     this.choiceLookup = this.metas.map((m) => (m.type === "choice" ? new Map(m.options.map((o) => [o.label, o.id])) : null));
     this.stagedState = new Uint8Array(n);
     this.rounded = new Array<number>(n).fill(0);
+    this.fractionalYen = new Array<number>(n).fill(0);
     this.zoneConversions = new Array<number>(n).fill(0);
     for (let i = 0; i < n; i++) this.decimals.push({ places: -1, mixed: false, trailingZero: false });
     this.tooLong = new Array<number>(n).fill(0);

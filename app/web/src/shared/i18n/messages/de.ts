@@ -1129,6 +1129,7 @@ Drücken Sie die Kombination Umschalt+Klick, um einen Bereich auszuwählen, ${mo
     needTruncate: (list: string, limit: string) => `${list} überschreiten die ${limit}-Zeichen-Grenze pro Zelle`,
     truncated: (list: string, limit: string) => `${list} überschritten ${limit} Zeichen und wurden auf ${limit} gekürzt.`,
     mixedDecimals: (list: string) => `${list} wurde als Zahl eingelesen. Nullen am Ende von Dezimalzahlen wie 1.10 entfallen. Beim Überschreiben geht die ursprüngliche Schreibweise von Kennungen oder Codes verloren.`,
+    fractionalYen: (list: string) => `In diesen Zellen werden Beträge nur für die Anzeige auf ganze Yen gerundet – ${list}.`,
     convertedTimeZones: (list: string) => `In Ortszeit umgerechnet: ${list}. Die ursprünglichen UTC-Abweichungen werden nicht gespeichert.`,
     yearless: (list: string) => `Daten ohne Jahr, wie z. B. 12/5, in ${list} wurden als Text gespeichert. Das Jahr ist unbekannt, und ob 12/5 Monat/Tag oder Tag/Monat ist, hängt vom Land ab. Um sie zu Daten zu machen, ändern Sie die Spaltenart auf Datum. Sie werden als Monat/Tag dieses Jahres gelesen.`,
     droppedCurrency: (list: string) => `${list}: Bei einigen Beträgen fehlte die Währung. Die Werte wurden daher als Zahlen eingelesen. Wenn alle Beträge dieselbe Währung haben, wählen Sie über das Symbol links neben dem Spaltennamen „Währung“.`,

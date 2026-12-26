@@ -1123,6 +1123,7 @@ export default {
     needTruncate: (list: string, limit: string) => `${list} exceed the ${limit}-character limit per cell`,
     truncated: (list: string, limit: string) => `${list} exceeded ${limit} characters and were cut to ${limit}`,
     mixedDecimals: (list: string) => `Read ${list} as numbers and dropped trailing decimal zeros, as in 1.10. Overwriting will lose the original spelling of IDs or codes.`,
+    fractionalYen: (list: string) => `Rounded fractions of a yen to whole yen for display only in these cells — ${list}.`,
     convertedTimeZones: (list: string) => `Converted ${list} to local time. The original UTC offsets will not be saved.`,
     yearless: (list: string) => `Dates without a year, such as 12/5, in ${list} were kept as text. The year is unknown, and whether 12/5 is month/day or day/month depends on the country. To make them dates, change the column type to Date. They are read as month/day of this year`,
     droppedCurrency: (list: string) => `${list}: some amounts had no currency, so the values were imported as numbers. If all amounts use the same currency, click the icon to the left of the column name and select “Currency”`,
