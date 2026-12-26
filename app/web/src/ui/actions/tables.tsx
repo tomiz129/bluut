@@ -115,7 +115,7 @@ export function tableActions(
     const table = tables.find((t) => t.id === tableId);
     if (!table) return;
     if (table.readOnly) {
-      setNotice(table.group ? msg.group.locked : readOnlyMessage(table.name));
+      setNotice(table.group ? msg.group.locked : readOnlyMessage(table.name), "warning");
       return;
     }
     setRenamingId(table.id);
@@ -219,7 +219,7 @@ export function tableActions(
         }
         apply(r.workbook, r.tableId);
         const name = r.workbook.tables.find((t) => t.id === r.tableId)?.name ?? "";
-        setNotice(r.notice ? msg.app.sentences(msg.app.pastedTable(name), r.notice) : msg.app.pastedTable(name));
+        setNotice(r.notice ? msg.app.sentences(msg.app.pastedTable(name), r.notice) : msg.app.pastedTable(name), r.notice ? "warning" : "done");
         // 続けて貼り付け・コピーできるよう、一覧の貼ったテーブルにフォーカスを置く（一覧に描かれてから）
         setFocusTableItem(r.tableId);
       })

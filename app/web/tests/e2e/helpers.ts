@@ -218,6 +218,12 @@ export async function openFileSettings(page: Page, tab: "自動判定" | "自動
   return dialog;
 }
 
+export async function openRecovery(page: Page) {
+  const settings = await openFileSettings(page, "自動復旧");
+  await settings.getByRole("button", { name: "復旧する" }).click();
+  await expect(page.getByRole("dialog", { name: "ブックの復旧" })).toBeVisible();
+}
+
 export async function openColumnMenu(page: Page, col: number) {
   const rect = await page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c)!, col);
   await page.mouse.click((rect.left + rect.right) / 2, rect.bottom - 14, { button: "right" });

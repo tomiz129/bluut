@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, openFileSettings, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { cellText, clickCell, csv, importCsv, openApp, openFileSettings, openRecovery, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 import { fileText, fs, installFakeFs, setFs } from "./fakeFs";
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "ブックの復旧" });
@@ -47,11 +47,10 @@ async function restart(page: Page) {
   const next = await context.newPage();
   await installFakeFs(next);
   await next.goto("/?debug");
-  await expect(recoveryLink(next)).toBeVisible();
+  await expect(recoveryLink(next)).toHaveCount(0);
   await expect(dialog(next)).toBeHidden();
   await expect(next.getByTestId("cell-editor")).toBeFocused();
-  await recoveryLink(next).click();
-  await expect(dialog(next)).toBeVisible();
+  await openRecovery(next);
   return next;
 }
 
@@ -206,20 +205,19 @@ test("復旧候補があってもすぐに編集でき、復旧を中止した�
   const next = await context.newPage();
   await next.setViewportSize({ width: 390, height: 844 });
   await openApp(next);
-  await expect(recoveryLink(next)).toBeInViewport({ ratio: 1 });
-  const size = await next.getByTestId("table-size").boundingBox();
-  const link = await recoveryLink(next).boundingBox();
-  // 行数・列数と復旧ボタンの縦の中心をそろえる。
-  expect(Math.abs(size!.y + size!.height / 2 - (link!.y + link!.height / 2))).toBeLessThan(1);
+  await expect(recoveryLink(next)).toHaveCount(0);
+  await expect(next.getByTestId("table-size")).toBeInViewport({ ratio: 1 });
   await expect(next.locator(".zoom-control")).toBeInViewport({ ratio: 1 });
   await expect(dialog(next)).toBeHidden();
   await edit(next, "200");
-  await recoveryLink(next).press("Enter");
+  await openRecovery(next);
   await dialog(next).getByRole("button", { name: "復旧する" }).click();
   await next.getByRole("dialog", { name: "保存していない変更があります" }).getByRole("button", { name: "キャンセル" }).click();
   await expect(dialog(next)).toBeHidden();
-  await expect(recoveryLink(next)).toBeVisible();
+  await expect(recoveryLink(next)).toHaveCount(0);
   await expect.poll(() => cellText(next, 0, 0)).toBe("200");
+  await openRecovery(next);
+  await expect(dialog(next).getByRole("radio")).toHaveCount(1);
 });
 
 test("復旧を保留してから設定の「自動復旧」で破棄できる", async ({ page }) => {
@@ -227,7 +225,7 @@ test("復旧を保留してから設定の「自動復旧」で破棄できる",
   await waitForRecord(page);
   const next = await restart(page);
   await dialog(next).getByRole("button", { name: "あとで" }).click();
-  await expect(recoveryLink(next)).toBeVisible();
+  await expect(recoveryLink(next)).toHaveCount(0);
   await openFileSettings(next, "自動復旧");
   await next.getByRole("button", { name: "復旧する" }).click();
   await dialog(next).getByRole("button", { name: "破棄" }).click();
@@ -334,4 +332,66 @@ test("別タブを閉じた後はファイルタブを経由せず設定から�
   await restore.click();
   await dialog(other).getByRole("button", { name: "復旧する" }).click();
   await expect.poll(() => cellText(other, 0, 0)).toBe("123");
+});
+
+test("復旧候補は使用中のブックを除く最新10件。2世代をまとめて数え、古い記録の部品も削除する", async ({ page, context }) => {
+  for (const value of ["100", "200"]) {
+    await edit(page, value);
+    await waitForRecord(page);
+  }
+  // 使用中のブックを最古にし、別の12件を時刻順とは逆のキーで登録する。
+  await page.evaluate(async () => {
+    const name = (await indexedDB.databases()).find(db => db.name?.startsWith("bluut-recovery-v1"))!.name!;
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open(name);
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const tx = open.result.transaction(["books", "parts"], "readwrite");
+        const books = tx.objectStore("books"), parts = tx.objectStore("parts");
+        const book = books.openCursor();
+        const keys = parts.getAllKeys(), data = parts.getAll();
+        data.onsuccess = () => {
+          const source = book.result!;
+          const base = source.value.current.meta.time;
+          for (let i = 1; i <= 12; i++) {
+            const id = String(source.key) + "-" + String(13 - i).padStart(2, "0");
+            const copy = structuredClone(source.value);
+            copy.current.meta.name = "候補" + i;
+            copy.current.meta.time = base + i;
+            books.put(copy, id);
+            keys.result.forEach((key, j) => parts.put(data.result[j], [id, (key as IDBValidKey[])[1]!]));
+          }
+        };
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+        open.result.close();
+      };
+    });
+  });
+  const other = await context.newPage();
+  await openApp(other);
+  await openRecovery(other);
+  const choices = dialog(other).getByRole("radio");
+  await expect(choices).toHaveCount(10);
+  await expect(choices.first()).toHaveAccessibleName(/^候補12/);
+  await expect(choices.last()).toHaveAccessibleName(/^候補3/);
+  await expect(dialog(other).getByRole("checkbox", { name: "前回分を使う" })).toBeVisible();
+  expect(await recordedTimes(other)).toHaveLength(11);
+  const owners = await other.evaluate(async () => {
+    const name = (await indexedDB.databases()).find(db => db.name?.startsWith("bluut-recovery-v1"))!.name!;
+    return new Promise<number>((resolve, reject) => {
+      const open = indexedDB.open(name);
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const keys = open.result.transaction("parts").objectStore("parts").getAllKeys();
+        keys.onsuccess = () => resolve(new Set(keys.result.map(k => (k as IDBValidKey[])[0])).size);
+        open.result.close();
+      };
+    });
+  });
+  expect(owners).toBe(11);
+  await dialog(other).getByRole("checkbox").check();
+  await dialog(other).getByRole("button", { name: "復旧する" }).click();
+  await expect.poll(() => cellText(other, 0, 0)).toBe("100");
+  expect(await cellText(page, 0, 0)).toBe("200");
 });

@@ -32,7 +32,7 @@ export type ActionBase = {
   apply: (next: WorkbookInfo, activate?: string) => void;
   fail: (e: unknown) => void;
   setError: (text: string | null) => void;
-  setNotice: (text: string | null) => void;
+  setNotice: (text: string | null, kind?: "done" | "warning") => void;
   setConfirm: Setter<ConfirmRequest | null>;
   /** 列の設定を開け閉めする */
   setPanelOpen: (open: boolean) => void;
@@ -68,7 +68,7 @@ export function actionContext(base: ActionBase): ActionContext {
 
   /** 値を変えられないテーブルなら、理由を出して true */
   const lockedNotice = (): boolean => {
-    if (lockMessage) setNotice(lockMessage);
+    if (lockMessage) setNotice(lockMessage, "warning");
     return lockMessage !== null;
   };
 

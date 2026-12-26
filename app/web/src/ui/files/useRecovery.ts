@@ -1,9 +1,36 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { msg } from "../../shared/i18n";
-import { deleteRecovery, listRecovery, recoverySetting, setRecoverySetting,
+import { deleteRecoveries, deleteRecovery, listRecovery, recoverySetting, setRecoverySetting,
   type RecoveryCandidate, type RecoveryDraft } from "../../shared/recovery";
 import type { EngineClient } from "../engineClient";
 import { acquire, lockName, RecoverySession } from "./recoverySession";
+
+const MAX_RECOVERY_BOOKS = 10;
+
+async function availableBooks(scope: string, claimed = new Set<string>()) {
+  const records = await listRecovery(scope);
+  const locked = new Set((await navigator.locks.query()).held?.map(lock => lock.name));
+  return records.filter(c => claimed.has(c.id) || !locked.has(lockName(c.id)));
+}
+
+// 使用中のブックは枠外。削除候補をロックしてから、更新時刻や使用状況が変わっていないか再判定する。
+async function recoveryCandidates(scope: string) {
+  const books = await availableBooks(scope);
+  if (books.length <= MAX_RECOVERY_BOOKS) return books;
+  const claimed = new Map<string, () => void>();
+  try {
+    for (const { id } of books.slice(MAX_RECOVERY_BOOKS)) {
+      const release = await acquire(id);
+      if (release) claimed.set(id, release);
+    }
+    const current = await availableBooks(scope, new Set(claimed.keys()));
+    const excess = current.slice(MAX_RECOVERY_BOOKS).map(c => c.id).filter(id => claimed.has(id));
+    if (excess.length) await deleteRecoveries(scope, excess);
+    return current.slice(0, MAX_RECOVERY_BOOKS);
+  } finally {
+    for (const release of claimed.values()) release();
+  }
+}
 
 type Options = {
   engine: EngineClient | null;
@@ -42,11 +69,8 @@ export function useRecovery(options: Options) {
       setUnavailable(false);
       current.configure(generation);
       if (!generation) { list([]); show(false); return; }
-      const records = await listRecovery(scope);
-      const held = (await navigator.locks.query()).held ?? [];
+      const available = await recoveryCandidates(scope);
       if (current !== session.current) return;
-      const locked = new Set(held.map(l => l.name));
-      const available = records.filter(c => !locked.has(lockName(c.id)));
       list(available);
       if (!available.length) show(false);
       if (startup) {

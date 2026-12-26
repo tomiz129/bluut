@@ -309,3 +309,16 @@ test("F2 で元の値が届く前に文字と Enter を入力しても末尾に�
   });
   await expect.poll(() => cellText(page, 0, 1)).toBe(original + "駅");
 });
+
+test("貼り付けで表が広がったら、範囲選択を終えたときに新しい表のサイズを表示する", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() => navigator.clipboard.writeText("東京\n大阪"));
+  await clickCell(page, 4, 1);
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(page.getByTestId("selection-size")).toHaveText("選択：2行 × 1列");
+  await expect(page.getByTestId("table-size")).toBeHidden();
+  await clickCell(page, 0, 0);
+  await expect(page.getByTestId("table-size")).toBeVisible();
+  await expect(page.getByTestId("table-size")).toHaveText("6行 × 4列");
+  await expect(page.getByTestId("selection-size")).toBeHidden();
+});

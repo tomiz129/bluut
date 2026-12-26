@@ -1,10 +1,11 @@
-// 左サイドパネル（テーブルと、名前付きの定数）
+// 左サイドパネル（ファイル・テーブル・定数）
 
 import { useState, type ReactNode, type RefObject } from "react";
 import { msg } from "../../shared/i18n";
 import type { TableInfo, WorkbookInfo } from "../../shared/protocol";
 import type { Setter } from "../actions/context";
 import type { PickedTables, tableActions } from "../actions/tables";
+import { SectionToggle } from "./SectionToggle";
 import { PanelResizer } from "../components/PanelResizer";
 import { ActionButton } from "../components/ActionButton";
 import { ConstantIcon, GroupRefreshIcon, GroupTableIcon, LockIcon, PlusIcon, TableIcon } from "../components/icons";
@@ -59,6 +60,7 @@ export function TableList({
   setTableMenu: Setter<{ tableId: string; x: number; y: number } | null>;
   setFocusTableItem: Setter<string | null>;
 }) {
+  const [expanded, setExpanded] = useState(true);
   const [dropping, setDropping] = useState(false);
   const { createTable, startTableDrag, startTableRename, renameTable, copyTableToClipboard, pasteTableFromClipboard, deleteTables, pickedTableList, pickTableRange } = ops;
   return (
@@ -81,7 +83,9 @@ export function TableList({
     >
       {dropping && <div className="table-import-hint">{msg.app.dropTables}</div>}
       <div className="sidebar-heading">
-        <h2><TableIcon />{msg.app.tables}</h2>
+        <SectionToggle expanded={expanded} onToggle={() => setExpanded(!expanded)}>
+          <TableIcon />{msg.app.tables}
+        </SectionToggle>
         <ActionButton
           name={msg.commands.newTable}
           reason={createReason}
@@ -89,13 +93,14 @@ export function TableList({
           aria-label={msg.commands.newTable}
           title={shortcutTip("newTable")}
           aria-description={createReason ?? undefined}
-          onClick={() => void createTable()}
+          onClick={() => { setExpanded(true); void createTable(); }}
         >
           <PlusIcon size={14} />
         </ActionButton>
       </div>
       <nav
         className="table-list"
+        hidden={!expanded}
         aria-label={msg.app.tables}
         onPaste={(e) => {
           // 一覧のテーブルにフォーカスがあるときの ⌘V：テーブルとして貼る（表の中の ⌘V はセルに貼る）
@@ -239,10 +244,13 @@ export function ConstantList({
   onAdd: () => void;
   onOpen: (constantId: string) => void;
 }) {
+  const [expanded, setExpanded] = useState(true);
   return (
     <section className="constant-list" aria-label={msg.app.constants}>
       <div className="sidebar-heading">
-        <h2><ConstantIcon />{msg.app.constants}</h2>
+        <SectionToggle expanded={expanded} onToggle={() => setExpanded(!expanded)}>
+          <ConstantIcon />{msg.app.constants}
+        </SectionToggle>
         <ActionButton
           name={msg.app.newConstant}
           reason={createReason}
@@ -250,12 +258,12 @@ export function ConstantList({
           aria-label={msg.app.newConstant}
           title={shortcutTip("newConstant")}
           aria-description={createReason ?? msg.app.newConstantTitle}
-          onClick={onAdd}
+          onClick={() => { setExpanded(true); onAdd(); }}
         >
           <PlusIcon size={14} />
         </ActionButton>
       </div>
-      {constants.map((c) => (
+      {expanded && constants.map((c) => (
         <button
           key={c.id}
           type="button"

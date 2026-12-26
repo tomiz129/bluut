@@ -77,7 +77,7 @@ export type BookFilesUi = {
   askBookName(): Promise<string | null>;
   /** ヘッダーに進み具合を出す */
   headerProgress(label: string, cancel?: () => void): { progress: Progress; done(): void };
-  notice(text: string): void;
+  notice(text: string, kind?: "done" | "warning"): void;
   error(text: string): void;
   /** 現在のブックの保存エラー。保存成功時は null で解除する。 */
   saveError(text: string | null): void;
@@ -230,6 +230,22 @@ export class BookFiles {
     }
   }
 
+  /** 一覧からのドロップ。ファイルの取得中にブックや対象の表が変わったら取り込まない。 */
+  async importViewerFile(read: () => Promise<OpenedFile>): Promise<void> {
+    const generation = this.bookGeneration;
+    const tableId = this.ui.activeTableId();
+    let picked: OpenedFile;
+    try {
+      picked = await read();
+    } catch {
+      if (generation === this.bookGeneration) this.ui.error(msg.app.folderError);
+      return;
+    }
+    if (generation === this.bookGeneration && tableId === this.ui.activeTableId()) {
+      await this.importFiles([picked.file]);
+    }
+  }
+
   /** 読み取り専用の入力として扱い、保存先・ブック名・既存の履歴を引き継ぐ。 */
   importFiles = async (files: File[]): Promise<void> => {
     const engine = this.ui.engine();
@@ -279,7 +295,7 @@ export class BookFiles {
       }
       const workbook = await this.fitImported(engine, label, result.workbook, result.widthSamples, result.tableIds);
       this.ui.applyWorkbook(workbook, result.tableIds[0]);
-      if (result.notice) this.ui.notice(result.notice);
+      if (result.notice) this.ui.notice(result.notice, "warning");
       this.ui.focusGrid();
     } catch (e) {
       if (!isAbort(e)) this.ui.fail(e);
@@ -459,8 +475,8 @@ export class BookFiles {
       this.ui.showBook(r, reload);
       // 読み込みを始めてから、表が描けるまでを測る
       if (kind && r.activeTableId) this.ui.measureLoad(r.activeTableId, startedAt);
-      if (reload) this.ui.notice(msg.app.reloadedOutside(file.name));
-      else if (r.notice) this.ui.notice(r.notice);
+      if (reload) this.ui.notice(msg.app.reloadedOutside(file.name), "warning");
+      else if (r.notice) this.ui.notice(r.notice, "warning");
       if (!reload) this.ui.focusGrid();
     } catch (e) {
       if (reload || !isAbort(e)) this.ui.fail(e);
@@ -491,7 +507,7 @@ export class BookFiles {
       if (sameVersion(this.outsideNoticed, file)) return;
       this.outsideNoticed = fileVersion(file);
       if (this.ui.hasUnsaved()) {
-        this.ui.notice(msg.app.changedOutsideUnsaved(file.name));
+        this.ui.notice(msg.app.changedOutsideUnsaved(file.name), "warning");
         return;
       }
       await this.load(file, target.handle, null, { reload: true });
@@ -734,7 +750,7 @@ export class BookFiles {
         return;
       }
       this.access.download(r.file, r.fileName);
-      this.ui.notice(withRenamed(msg.app.downloaded(r.fileName), renamed));
+      this.savedNotice(msg.app.downloaded(r.fileName), renamed, false);
     } catch (e) {
       if (!isAbort(e)) this.ui.fail(e);
     } finally {
@@ -824,10 +840,12 @@ export class BookFiles {
     if (done.workbook) this.ui.applyWorkbook(done.workbook);
   }
 
-  /** 保存できたときの知らせ。履歴があれば、その件数も添える */
-  private savedNotice(text: string): string {
-    const count = this.ui.snapshotCount?.() ?? 0;
-    return count > 0 ? msg.app.sentences(text, msg.snapshotDialog.savedWithHistory(count)) : text;
+  /** 保存時に名前が変わった場合は、変更内容を時間で消さない。 */
+  private savedNotice(done: string, renamed: readonly RenamedName[], withHistory: boolean): void {
+    const text = withRenamed(done, renamed);
+    const count = withHistory ? this.ui.snapshotCount?.() ?? 0 : 0;
+    this.ui.notice(count > 0 ? msg.app.sentences(text, msg.snapshotDialog.savedWithHistory(count)) : text,
+      renamed.length ? "warning" : "done");
   }
 
   /**
@@ -868,7 +886,7 @@ export class BookFiles {
       await this.markFileSaved(engine, r.revision, this.ui.book().name);
       pending = undefined;
       this.update({ downloaded: true });
-      this.ui.notice(this.savedNotice(withRenamed(msg.app.savedByDownload(r.fileName), r.renamed)));
+      this.savedNotice(msg.app.savedByDownload(r.fileName), r.renamed, true);
       return true;
     } catch (e) {
       this.ui.saveError(message(e));
@@ -1021,7 +1039,7 @@ export class BookFiles {
       // 閉じる前の「保存する」でも、ブック全体を保存するまでは先へ進まない。
       if (copyOnly) {
         this.ui.saveError(null);
-        this.ui.notice(withRenamed(msg.app.exportedCopy(handle.name), r.renamed));
+        this.savedNotice(msg.app.exportedCopy(handle.name), r.renamed, false);
         return false;
       }
       await this.markFileSaved(engine, r.revision, baseName(handle.name));
@@ -1029,7 +1047,7 @@ export class BookFiles {
       if (generation !== this.bookGeneration) return false;
       // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
       this.update({ csvSource: null, target: { handle, name: handle.name, format, version, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
-      this.ui.notice(format === "bluut" ? this.savedNotice(withRenamed(msg.app.savedTo(handle.name), r.renamed)) : withRenamed(msg.app.savedTo(handle.name), r.renamed));
+      this.savedNotice(msg.app.savedTo(handle.name), r.renamed, format === "bluut");
       return true;
     } catch (e) {
       this.ui.saveError(message(e));

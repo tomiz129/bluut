@@ -34,7 +34,7 @@ export function columnActions(
               apply(r.workbook);
               if (changes.validation !== undefined) {
                 const table = r.workbook.tables.find((t) => t.id === activeTable.id);
-                setNotice(table?.validationIncomplete ? msg.validation.incomplete : null);
+                setNotice(table?.validationIncomplete ? msg.validation.incomplete : null, "warning");
               }
               return null;
             } catch (e) {

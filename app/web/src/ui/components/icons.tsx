@@ -59,6 +59,13 @@ export const OpenIcon = (p: Props) => (
   </Icon>
 );
 
+export const FileIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M9 12h6M9 16h4" />
+  </Icon>
+);
+
 /** 新しいブック：プラスの付いた書類 */
 export const NewBookIcon = (p: Props) => (
   <Icon {...p}>

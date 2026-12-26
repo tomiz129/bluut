@@ -125,6 +125,12 @@ export function deleteRecovery(key: string): Promise<void> {
   return transaction(key, "readwrite", tx => remove(tx, key));
 }
 
+export function deleteRecoveries(scope: string, ids: readonly string[]): Promise<void> {
+  return transaction(scope, "readwrite", tx => {
+    for (const id of ids) remove(tx, id);
+  });
+}
+
 export function listRecovery(scope: string): Promise<RecoveryCandidate[]> {
   return transaction(scope, "readwrite", (tx, finish) => {
     const request = tx.objectStore("books").openCursor();

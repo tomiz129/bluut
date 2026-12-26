@@ -35,7 +35,7 @@ export function useColumnChecks(ctx: ActionContext, enabled: boolean) {
           }
         } catch {
           if (signal.aborted) return;
-          setNotice(msg.dataCheck.failed);
+          setNotice(msg.dataCheck.failed, "warning");
         }
       }, 300);
       timers.add(timer);

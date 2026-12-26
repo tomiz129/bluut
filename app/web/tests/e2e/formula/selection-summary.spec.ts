@@ -71,3 +71,32 @@ test("計算できない行を件数と平均の分母から除く", async ({ pa
   await expect(summary).toContainText(/合計\s*[:：]?\s*10\b/);
   await expect(summary).toContainText(/平均\s*[:：]?\s*5\b/);
 });
+
+test("複数セルでは表のサイズを選択サイズに切り替え、単一セルで戻す", async ({ page }) => {
+  const table = page.getByTestId("table-size");
+  const range = page.getByTestId("selection-size");
+  await clickCell(page, 0, 0);
+  await expect(table).toHaveText("4行 × 3列");
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(range).toHaveText("選択：2行 × 1列");
+  await expect(table).toBeHidden();
+  await clickCell(page, 1, 1);
+  await expect(range).toBeHidden();
+  await expect(table).toBeVisible();
+  await expect(table).toHaveText("4行 × 3列");
+});
+
+test("絞り込み中も選択サイズだけを示し、条件の編集と解除は残す", async ({ page }) => {
+  await clickCell(page, 0, 0);
+  await page.keyboard.press("ControlOrMeta+Shift+KeyL");
+  await page.getByTestId("filter-popover").getByRole("checkbox", { name: /大阪/ }).uncheck();
+  await page.getByTestId("filter-apply").click();
+  await expect(page.getByTestId("table-size")).toContainText("3 / 4行を表示");
+  await clickCell(page, 0, 2);
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(page.getByTestId("selection-size")).toHaveText("選択：2行 × 1列");
+  await expect(page.getByText(/3 \/ 4行を表示/)).toBeHidden();
+  await expect(page.locator(".statusbar .filter-summary")).toBeVisible();
+  await page.getByTestId("filter-clear-all").click();
+  await expect(page.getByTestId("filter-clear-all")).toBeHidden();
+});

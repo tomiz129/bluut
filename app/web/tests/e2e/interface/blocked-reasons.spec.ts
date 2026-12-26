@@ -154,3 +154,24 @@ test("「操作を探す」で同じ無効な操作を続けて選んでも、�
   await expect(page.getByTestId("cell-editor")).toBeFocused();
   expect(readings).toHaveLength(2);
 });
+
+test("操作完了の通知は同じ操作を繰り返しても最後から3秒で消え、操作不可の理由は残る", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.clock.install();
+  await clickCell(page, 0, 0, W);
+  await page.keyboard.press("ControlOrMeta+c");
+  await expect(notice(page)).toHaveText("1セルをコピーしました");
+  await page.clock.fastForward(2000);
+  await page.evaluate(() => navigator.clipboard.writeText("再コピー前"));
+  await page.keyboard.press("ControlOrMeta+c");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("東京");
+  await page.clock.fastForward(1500);
+  await expect(notice(page)).toHaveText("1セルをコピーしました");
+  await page.clock.fastForward(1600);
+  await expect(notice(page)).toBeHidden();
+  const button = await ribbonButton(page, "桁区切り");
+  await button.click({ force: true });
+  await expect(notice(page)).toContainText("桁区切りは数値の列");
+  await page.clock.fastForward(4000);
+  await expect(notice(page)).toContainText("桁区切りは数値の列");
+});
