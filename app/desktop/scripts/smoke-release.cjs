@@ -20,7 +20,7 @@ async function watchDates(page) {
     const draw = proto.fillText;
     const report = window.dateReport = { rows: {}, scale: devicePixelRatio };
     proto.fillText = function(text, x, y, maxWidth) {
-      if (this.canvas.getAttribute("role") === "grid") {
+      if (this.canvas.matches("canvas.grid-canvas")) {
         if (text === "2" && maxWidth !== undefined && y === 24) report.column = maxWidth + 8;
         if (/^2026/.test(text)) {
           report.rows[y] = text;

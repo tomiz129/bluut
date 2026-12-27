@@ -19,8 +19,9 @@ test("リボンのボタンには割り当てたキーだけを表示し、ヘ�
   const both = isMac ? "⇧⌥⌘" : "Ctrl+Alt+Shift+";
   const tabs = {
     ファイル: {
-      新規: alt + "N", 開く: mod + "O", 取り込み: null, 履歴: null, サンプルを開く: both + "N", 保存: mod + "S",
-      ダウンロード: alt + "S / " + shift + "S",
+      新規: alt + "N", 開く: mod + "O", ブラウザに保存したブック: null, 取り込み: null,
+      保存: mod + "S", ダウンロード: alt + "S / " + shift + "S", ブラウザに保存: null,
+      履歴: null, サンプルを開く: both + "N",
     },
     操作: {
       検索: mod + "F",

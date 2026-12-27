@@ -85,6 +85,9 @@ test("開いているブックは削除できず、他のブックは確認し�
   await old.check();
   await remove.click();
   await confirm.getByRole("button", { name: "削除", exact: true }).click();
+  // 確認中も一覧は非表示。削除の確定後に一覧が戻り、新版だけが残るまで待つ。
+  await expect(list.getByRole("radio", { name: "新版" })).toBeVisible();
+  await expect(list.getByRole("radio")).toHaveCount(1);
   await expect(old).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId("cell-editor")).toBeFocused();
