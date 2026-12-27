@@ -74,7 +74,8 @@ describe("設計書の入力例", () => {
 describe("parseInput", () => {
   it("空欄はどの型でも空値にする", () => {
     for (const type of ["text", "number", "currency", "date", "boolean", "choice"] as const) {
-      expect(parse(type, "  ")).toEqual({ ok: true, value: null });
+      expect(parse(type, "")).toEqual({ ok: true, value: null });
+      expect(parse(type, "  ")).toEqual({ ok: true, value: type === "text" ? "  " : null });
     }
   });
 

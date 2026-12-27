@@ -54,7 +54,7 @@ import { inferType, makeOptions } from "./types/infer";
 import { FormulaError, columnShapeOf, todayDays, typeName } from "./formula/compile";
 import { closeParens, referencedNames, renameColumnInFormula, renameColumnsInFormula, renameTableInFormula, rewriteFormulas } from "./formula/parse";
 import { checkFormula, checkSummaryFormula, columnsUsedByFormulas, dependentsOf, foreignUsersOf, recalcBook, recalcBookParallel, tableUsersOf } from "./formula/recalc";
-import { editText, parseInput, type CellRaw, type ParseContext } from "./types/values";
+import { editText, isEmptyInput, parseInput, type CellRaw, type ParseContext } from "./types/values";
 import { ruleError } from "./validation";
 import { blankInputs, fillBlanksStep, fillDownStep, seriesInputs } from "./operations/fill";
 import { readOnlyUnlock, readOnlyMessage } from "../shared/readOnly";
@@ -906,7 +906,7 @@ export class Workbook {
     if (!Number.isInteger(row) || row < 0 || row > shownRows) throw new EditError(msg.workbook.rowNotFound);
     const existing = columnId === null ? null : this.column(table, columnId);
     // 空の行・列に何も入れなければ、何も変えない
-    if (input.trim() === "" && (row === shownRows || existing === null)) {
+    if ((row === shownRows || existing === null) && isEmptyInput(existing?.column.meta.type ?? "text", input)) {
       return { col: existing?.index ?? -1, typeNotice: null };
     }
     if (existing?.column.meta.formula !== undefined) {

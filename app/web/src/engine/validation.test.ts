@@ -222,16 +222,16 @@ describe("既存データの入力規則違反", () => {
     const column = table.columns[0]!;
     const runner = new LocalRunner();
     const inspect = () => inspectColumn(table, column, column.meta, () => runner);
-    const expected = Uint8Array.from(values, (value) => value === "B12" || value === "a01" ? 1 : 0);
+    const expected = Uint8Array.from(values, (value) => value === "B12" || value === "a01" || value === "  " ? 1 : 0);
     const before = await inspect();
-    expect(before.count).toBe(4_000);
+    expect(before.count).toBe(6_000);
     expect(before.marks).toEqual(expected);
 
     // 途中の行を削除しても、残った行の印は元のスロットに対応する。
     table.removeRows([1, 2, 9_998]);
     expected[1] = expected[9_998] = 0;
     const after = await inspect();
-    expect(after.count).toBe(3_998);
+    expect(after.count).toBe(5_998);
     expect(after.marks).toEqual(expected);
   });
 

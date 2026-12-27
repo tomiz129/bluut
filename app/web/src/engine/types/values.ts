@@ -397,9 +397,14 @@ function quote(input: string): string {
   return s.length > 40 ? `${s.slice(0, 40)}…` : s;
 }
 
+/** テキストでは、空白だけの文字列も値として扱う。 */
+export function isEmptyInput(type: ColumnMeta["type"], input: string): boolean {
+  return input === "" || (type !== "text" && input.trim() === "");
+}
+
 /** 入力された文字列を、列の型の値に直す。空欄は空値（null） */
 export function parseInput(meta: ColumnMeta, input: string, ctx: ParseContext): ParseResult {
-  if (input.trim() === "") return { ok: true, value: null };
+  if (isEmptyInput(meta.type, input)) return { ok: true, value: null };
   switch (meta.type) {
     case "text": {
       // 1セル10万字まで（入力・貼り付け・置換のどれもここを通る）

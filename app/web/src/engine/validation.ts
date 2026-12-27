@@ -5,7 +5,7 @@ import { compileSearch, MAX_QUERY_LENGTH } from "./search/matcher";
 import { SearchTimeoutError, type MatchRunner } from "./search/find";
 import { TextColumn } from "./store/column";
 import type { Table, TableColumn } from "./store/table";
-import { defaultContext, editText, parseInput } from "./types/values";
+import { defaultContext, editText, isEmptyInput, parseInput } from "./types/values";
 
 function pattern(query: string) {
   return { query, regex: true, validation: true };
@@ -71,7 +71,7 @@ async function checkInputs(meta: ColumnMeta, inputs: Iterable<string>, runner: R
     };
     for (const input of inputs) {
       index++;
-      if (!input.trim()) continue;
+      if (isEmptyInput(meta.type, input)) continue;
       batch.push(input);
       if (mark) indices.push(index);
       size += input.length;
@@ -82,7 +82,7 @@ async function checkInputs(meta: ColumnMeta, inputs: Iterable<string>, runner: R
   const context = defaultContext();
   for (const input of inputs) {
     index++;
-    if (!input.trim()) continue;
+    if (isEmptyInput(meta.type, input)) continue;
     if ("value" in rule) {
       if (rule.kind === "contains" ? input.includes(rule.value) : input[rule.kind](rule.value)) continue;
     } else if (rule.kind === "length") {

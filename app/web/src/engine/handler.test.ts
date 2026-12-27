@@ -1,3 +1,4 @@
+import { parseClipboard } from "../shared/tsv";
 import { Workbook } from "./workbook";
 import { vi, afterEach, describe, expect, it } from "vitest";
 import { createEngine, type EngineOptions } from "./handler";
@@ -2196,4 +2197,20 @@ describe("空欄を上の値で埋める", () => {
     expect(await raw({ type: "fillBlanks", tableId, range })).toMatchObject({ kind: "error" });
     expect(await rows()).toEqual(before);
   });
+});
+
+it.each([" ", "　", "\t", "\n", "　文字 ", "0120", "👩‍💻"])("テキスト %j を読み込み、移動・入力・保存しても値を保つ", async input => {
+  const { send, engine } = setup();
+  const { tableId } = await importSales(send, `文字,番号\n"${input}",1\n元,2\n`);
+  const range = { rowStart: 0, rowEnd: 1, colStart: 0, colEnd: 1 };
+  const copy = await send({ type: "copyCells", tableId, range });
+  await send({ type: "clearCells", tableId, range, cutVersion: copy.cutVersion });
+  await send({ type: "pasteCells", tableId, row: 1, col: 0, values: parseClipboard(copy.text) });
+  await send({ type: "setCell", tableId, row: 2, columnId: "c1", input });
+  const file = await send({ type: "fileContent", format: "bluut" });
+  if (!file.ok) throw new Error(file.message);
+  const opened = await send({ type: "openFile", file: file.file, fileName: file.fileName });
+  if (!opened.ok) throw new Error(opened.message);
+  const t = engine.workbook.table(opened.activeTableId!);
+  expect(Array.from({ length: t.rowCount }, (_, i) => t.columns[0]!.data.value(t.viewSlot(i)))).toEqual([null, input, input]);
 });

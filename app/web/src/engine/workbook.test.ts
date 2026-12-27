@@ -848,9 +848,18 @@ describe("空のテーブルと、一番下・右端の空の行・列", () => {
   it("空の行・列に何も入れなければ、何も変えない", () => {
     const id = wb.createTable();
     const undo = wb.info().undoLabel;
-    expect(wb.setCell(id, 1, null, "  ")).toEqual({ col: -1, typeNotice: null });
+    expect(wb.setCell(id, 1, null, "")).toEqual({ col: -1, typeNotice: null });
     expect(wb.tableInfo(id).rowCount).toBe(1);
     expect(wb.info().undoLabel).toBe(undo);
+  });
+
+  it("新しい行と列に入力した空白は元に戻してやり直せる", () => {
+    const id = wb.createTable();
+    wb.setCell(id, 1, null, "  ");
+    wb.undo();
+    expect(wb.tableInfo(id).rowCount).toBe(1);
+    wb.redo();
+    expect(wb.table(id).readRows(1, 1)[1]).toEqual(["  "]);
   });
 
   it("入力が型に合わなければ、足した行も残さない", () => {
