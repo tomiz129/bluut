@@ -137,6 +137,7 @@ type WidthState = {
   version: number;
   length: number;
   name: string;
+  format: TableColumn["meta"]["format"];
   populated: boolean;
   manual: boolean;
   pending: boolean;
@@ -161,12 +162,15 @@ export class EditedWidths {
       const onlyExtended = prior && prior.data === data && rows !== undefined && rows < table.rowCount &&
         data.length - prior.length === table.rowCount - rows && data.version === prior.version + 1;
       const changed = prior
-        ? prior.name !== meta.name || (!onlyExtended && (populated || prior.populated) &&
-          (prior.data !== data || prior.version !== data.version || rows !== table.rowCount))
+        ? prior.name !== meta.name || (populated && prior.format !== meta.format) ||
+          (!onlyExtended && (populated || prior.populated) &&
+            (prior.data !== data || prior.version !== data.version || rows !== table.rowCount))
         : fitInitial || (rows !== undefined && populated);
       const manual = prior?.manual ?? false;
       const pending = !manual && (changed || !!prior?.pending);
-      this.states.set(column, { data, version: data.version, length: data.length, name: meta.name, populated, manual, pending });
+      this.states.set(column, {
+        data, version: data.version, length: data.length, name: meta.name, format: meta.format, populated, manual, pending,
+      });
       if (pending) columns.push({ index: i, texts: widestTexts(table, column) });
     }
     return columns;

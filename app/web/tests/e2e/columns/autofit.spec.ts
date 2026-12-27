@@ -214,3 +214,22 @@ test("値や見出しを変えると幅が伸び縮みする。手で決めた�
   await headerButton(page, "元に戻す").click();
   await expect.poll(() => widthOf(page, 0)).toBe(600);
 });
+
+test("日時の表示形式に合わせて列幅を縮めて戻し、手動の幅は保つ", async ({ page }) => {
+  await importCsv(page, csv("受付.csv", "受付日時,件名\n2026-12-06 09:30:15,見積\n"));
+  await waitForGridDrawn(page);
+  const { left, right, bottom } = await header(page, 0);
+  await page.mouse.click((left + right) / 2, bottom - 14);
+  const pattern = page.getByRole("combobox", { name: "日時の形" });
+  const original = await widthOf(page, 0);
+  await pattern.selectOption({ label: "09:30" });
+  await expect.poll(() => cellText(page, 0, 0)).toBe("09:30");
+  await expect.poll(() => widthOf(page, 0)).toBeLessThan(original);
+  await pattern.selectOption({ label: "2026-12-05 09:30:15" });
+  await expect.poll(() => widthOf(page, 0)).toBe(original);
+
+  await resize(page, 0, 240);
+  await pattern.selectOption({ label: "09:30" });
+  await expect.poll(() => cellText(page, 0, 0)).toBe("09:30");
+  expect(await widthOf(page, 0)).toBe(240);
+});
