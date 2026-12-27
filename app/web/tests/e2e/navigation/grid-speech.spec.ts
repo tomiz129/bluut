@@ -135,3 +135,48 @@ test("未取得の行へ移動して矢印を連打したとき、取得後に�
   });
   expect(messages.join("\n")).not.toMatch(/商品100[01]|空白/);
 });
+
+test("編集の開始と取り消しを伝え、入力不可の理由はアラートで伝える", async ({ page }) => {
+  await openData(page);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("F2");
+  await expect(speech(page)).toContainText("編集中");
+  await editor(page).fill("abc");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("数値として読めません：「abc」");
+  await page.keyboard.press("Escape");
+  await expect(speech(page)).toContainText("編集を取り消しました");
+  expect(await cellText(page, 0, 1)).toBe("3");
+});
+
+test("日本語の変換中は名前・説明・通知を変更せず、編集の確定を伝える", async ({ page }) => {
+  await openData(page);
+  await expect(speech(page)).toHaveText("商品名、1行目、りんご");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.imeSetComposition", { text: "いちご", selectionStart: 3, selectionEnd: 3 });
+  await expect(editor(page)).toHaveValue("いちご");
+  await expect(editor(page)).toHaveAccessibleName("商品名、1行目");
+  await expect(editor(page)).toHaveAccessibleDescription("りんご");
+  await expect(speech(page)).toHaveText("商品名、1行目、りんご");
+  await cdp.send("Input.insertText", { text: "苺" });
+  await page.keyboard.press("Enter");
+  await expect.poll(() => cellText(page, 0, 0)).toBe("苺");
+  await expect(speech(page)).toContainText("確定");
+});
+
+test("スクロールで別の行を読み込んでも選択の説明と通知を書き換えない", async ({ page }) => {
+  await openData(page, "商品名\n" + Array.from({ length: 1200 }, (_, i) => "商品" + (i + 1)).join("\n"));
+  await expect(speech(page)).toHaveText("商品名、1行目、商品1");
+  const changes = await editor(page).evaluateHandle(input => {
+    let count = 0;
+    const observer = new MutationObserver(records => count += records.length);
+    observer.observe(input, { attributeFilter: ["aria-label", "aria-describedby"] });
+    for (const node of [document.querySelector(".grid-speech")!, document.getElementById(input.getAttribute("aria-describedby")!)!]) {
+      observer.observe(node, { childList: true, subtree: true, characterData: true });
+    }
+    window.__bluut!.grid!.scrollTo(0, 28 * 999);
+    return () => { observer.disconnect(); return count; };
+  });
+  await expect.poll(() => cellText(page, 999, 0)).toBe("商品1000");
+  expect(await changes.evaluate(read => read())).toBe(0);
+});

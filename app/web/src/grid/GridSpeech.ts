@@ -11,11 +11,13 @@ export class GridSpeech {
   private timer?: number;
   private waiting = false;
   private composing = false;
+  private editMessage = "";
 
   constructor(
     private readonly view: Readonly<PaintState>,
     private readonly input: HTMLTextAreaElement,
     private readonly header: HTMLInputElement,
+    private readonly editing: () => boolean,
   ) {
     this.description.hidden = true;
     this.description.id = "grid-description-" + ++nextId;
@@ -35,6 +37,7 @@ export class GridSpeech {
       if (field === input) field.addEventListener("focus", () => this.update());
       field.addEventListener("blur", () => {
         clearTimeout(this.timer);
+        this.editMessage = "";
         if (!this.composing) this.live.textContent = "";
       });
     }
@@ -55,10 +58,19 @@ export class GridSpeech {
     if (this.waiting && this.view.cache.isCurrent(this.view.sel.anchor.row)) this.update();
   }
 
+  editStatus(message: string): void {
+    this.editMessage = document.activeElement === this.input ? message : "";
+    this.update();
+  }
+
   update(): void {
     if (this.composing) return;
     clearTimeout(this.timer);
     this.waiting = false;
+    if (this.editing()) {
+      if (this.editMessage) this.notify(this.input, this.editMessage);
+      return;
+    }
     const table = this.view.layout.table;
     if (!table) {
       this.input.setAttribute("aria-label", msg.cellEditor.input);
@@ -79,13 +91,16 @@ export class GridSpeech {
       if (document.activeElement === this.input) this.view.cache.prefetch(row, row + 1, table.rowCount);
       return;
     }
-    this.notify(this.input, msg.gridSpeech.join([label, description].filter(Boolean)));
+    this.notify(this.input, msg.gridSpeech.join([this.editMessage, label, description].filter(Boolean)));
   }
 
   private notify(field: HTMLElement, text: string): void {
     if (document.activeElement !== field || this.live.textContent === text) return;
     this.timer = window.setTimeout(() => {
-      if (!this.composing && document.activeElement === field) this.live.textContent = text;
+      if (!this.composing && document.activeElement === field) {
+        this.live.textContent = text;
+        this.editMessage = "";
+      }
     }, 100);
   }
 

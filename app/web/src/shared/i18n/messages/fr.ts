@@ -308,6 +308,9 @@ export default {
     readOnly: "Lecture seule",
     invalid: "Règle de validation non respectée",
     error: (reason: string) => `Erreur, ${reason}`,
+    editing: "Modification en cours",
+    committed: "Modification validée",
+    cancelled: "Modification annulée",
     loading: "Chargement",
   },
   grid: {

@@ -308,6 +308,9 @@ export default {
     readOnly: "只读",
     invalid: "不符合数据验证规则",
     error: (reason: string) => `错误，${reason}`,
+    editing: "正在编辑",
+    committed: "已确认",
+    cancelled: "已取消编辑",
     loading: "正在加载",
   },
   grid: {

@@ -120,7 +120,7 @@ export class GridView {
     this.overlay.className = "grid-overlay";
     container.appendChild(this.overlay);
     this.editor = new CellEditor(this.overlay, this.editorHost);
-    this.speech = new GridSpeech(this.view, this.editor.textarea, this.header);
+    this.speech = new GridSpeech(this.view, this.editor.textarea, this.header, () => this.editor.isEditing);
     this.header.className = "visually-hidden";
     this.header.autocomplete = "off";
     // IME の変換中はフォーカスを移さず、確定した文字列を列名エディターへ渡す。
@@ -1164,6 +1164,8 @@ export class GridView {
 
   private patchCell(row: number, col: number, display: string): void {
     this.cache.patch(row, col, display);
+    const { anchor } = this.view.sel;
+    if (row === anchor.row && col === anchor.col && !this.editor.isEditing) this.speech.update();
     this.invalidate();
   }
 
@@ -1566,6 +1568,7 @@ export class GridView {
   }
 
   private readonly editorHost = {
+    editStatus: (message: string) => this.speech.editStatus(message),
     singleCell: () => {
       const { anchor, focus, axis } = this.view.sel;
       return !this.view.headerFocused && !axis && anchor.row === focus.row && anchor.col === focus.col;

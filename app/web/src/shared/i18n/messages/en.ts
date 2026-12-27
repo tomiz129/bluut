@@ -308,6 +308,9 @@ export default {
     readOnly: "Read-only",
     invalid: "Validation rule violated",
     error: (reason: string) => `Error, ${reason}`,
+    editing: "Editing",
+    committed: "Edit confirmed",
+    cancelled: "Edit cancelled",
     loading: "Loading",
   },
   grid: {

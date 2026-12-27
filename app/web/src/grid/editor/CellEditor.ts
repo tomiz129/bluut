@@ -20,6 +20,7 @@ export type CommitResult = { ok: true; addedColumn?: boolean } | { ok: false; me
 export type AfterCommit = "down" | "up" | "right" | "left" | "none";
 
 export interface EditorHost {
+  editStatus(message: string): void;
   /** 選択中のセルの位置（入れ物の中の座標）。見えていなければ null */
   activeRect(): Rect | null;
   singleCell(): boolean;
@@ -148,7 +149,7 @@ export class CellEditor {
 
   /** 読み上げの名前などの言葉を、今の画面の言語で入れ直す（作ったときと、言語を変えたとき） */
   applyLabels(): void {
-    this.textarea.setAttribute("aria-label", msg.cellEditor.input);
+    if (!this.textarea.hasAttribute("aria-label")) this.textarea.setAttribute("aria-label", msg.cellEditor.input);
     this.choiceButton.setAttribute("aria-label", msg.cellEditor.choices);
     this.choiceButton.title = msg.cellEditor.choices;
     this.choices.applyLabels();
@@ -262,6 +263,7 @@ export class CellEditor {
     if (!meta) return;
     this.host.revealActive();
     this.editing = true;
+    this.host.editStatus(msg.gridSpeech.editing);
     this.editId++;
     this.browsing = browse;
     this.choiceButton.hidden = true;
@@ -297,6 +299,7 @@ export class CellEditor {
 
   /** 入力をやめる（確定しない） */
   cancel(): void {
+    if (this.editing) this.host.editStatus("");
     this.editing = false;
     this.initialText = "";
     this.loading = null;
@@ -375,6 +378,7 @@ export class CellEditor {
     const pending = carried ? queue.map((q) => ({ move: q.move, end: q.end - text.length })) : [];
     this.cancel();
     this.host.afterCommit(move, result.addedColumn);
+    this.host.editStatus(msg.gridSpeech.committed);
     return this.replay(rest, pending);
   }
 
@@ -410,6 +414,8 @@ export class CellEditor {
   // ---- 内部 ----
 
   private showError(message: string, addable: string | null): void {
+    // 理由は role="alert" から伝え、保留中の編集開始の通知を止める。
+    this.host.editStatus("");
     const tip = this.errorTip;
     tip.replaceChildren();
     const text = document.createElement("span");
@@ -485,6 +491,7 @@ export class CellEditor {
       case "Escape":
         e.preventDefault();
         this.cancel();
+        this.host.editStatus(msg.gridSpeech.cancelled);
         return;
       case "Enter": {
         if (e.altKey || e.ctrlKey) {

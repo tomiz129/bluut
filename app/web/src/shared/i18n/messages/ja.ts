@@ -323,6 +323,9 @@ export const ja = {
     readOnly: "読み取り専用",
     invalid: "入力規則違反",
     error: (reason: string) => `エラー、${reason}`,
+    editing: "編集中",
+    committed: "確定",
+    cancelled: "編集を取り消しました",
     loading: "読み込み中",
   },
   /** 表（grid/GridView.ts） */

@@ -308,6 +308,9 @@ export default {
     readOnly: "Schreibgeschützt",
     invalid: "Eingaberegel verletzt",
     error: (reason: string) => `Fehler, ${reason}`,
+    editing: "In Bearbeitung",
+    committed: "Änderung bestätigt",
+    cancelled: "Bearbeitung abgebrochen",
     loading: "Wird geladen",
   },
   grid: {
