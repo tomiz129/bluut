@@ -12,7 +12,7 @@ import { combine, EditError, type Step } from "./steps";
 export function pasteRange(
   table: Table, row: number, col: number, values: string[][], confirmed: boolean, context: () => ParseContext, inferChoices = false,
 ): { step: Step | null; summary: Omit<PasteResult, "workbook"> } {
-  // 短い行の不足分も空欄として書き込むため、実際に処理する矩形で判定する。
+  // 追加する行・列の領域も含め、確認は最長行の幅で判定する。
   const width = values.reduce((w, r) => Math.max(w, r.length), 0);
   if (!confirmed && width * values.length > CLIPBOARD_CONFIRM_CELLS) {
     throw new EditError(msg.workbook.pasteTooMany(CLIPBOARD_CONFIRM_CELLS.toLocaleString("ja-JP")));
@@ -50,14 +50,15 @@ export function pasteRange(
   for (let i = 0; i < values.length; i++) {
     const slot = table.viewSlot(row + i);
     const line = values[i]!;
-    for (let j = 0; j < width; j++) {
+    // 指定された空欄だけを消去し、短い行の末尾には触れない。
+    for (let j = 0; j < line.length; j++) {
       const { meta, data } = table.columns[col + j]!;
       if (meta.formula !== undefined) {
         skipped.add({ message: formulaCellMessage(meta.name) }, table, row + i, meta.name);
         continue;
       }
-      const input = line[j] ?? "";
-      let parsed = i > 0 && input === (values[i - 1]![j] ?? "") ? previous[j] : cache[j]?.get(input);
+      const input = line[j]!;
+      let parsed = i > 0 && input === values[i - 1]![j] ? previous[j] : cache[j]?.get(input);
       if (!parsed) {
         parsed = parseInput(meta, input, ctx);
         const seen = cache[j];

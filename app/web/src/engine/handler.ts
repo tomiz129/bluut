@@ -593,7 +593,7 @@ export function createEngine(options: EngineOptions = {}) {
         const { tableId, col, values } = request;
         const width = values.reduce((n, line) => Math.max(n, line.length), 0);
         await validateColumns(tableId, col, col + width, function* (c) {
-          for (const line of values) yield line[c - col] ?? "";
+          for (const line of values) if (c - col < line.length) yield line[c - col]!;
         });
         const summary = wb.pasteCells(request.tableId, request.row, request.col, request.values, undefined, request.confirmed, request.inferChoices);
         return { ...summary, workbook: wb.info() };

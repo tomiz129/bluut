@@ -168,8 +168,8 @@ describe("貼り付け", () => {
   it("同じ文字が続いても列ごとに解釈し、無効な値は件数と最初の位置を返す", () => {
     const before = cells(wb);
     const result = wb.pasteCells("t1", 0, 0, [["100", "100", "完了"], ["100", "未定", "完了"], ["100", "未定"]]);
-    expect(result).toMatchObject({ applied: 7, rejected: 2, firstError: "2行目の「金額」：金額として読めません：「未定」" });
-    const after = [["100", "100", "100"], ["¥100", "¥200", ""], ["完了", "完了", ""]];
+    expect(result).toMatchObject({ applied: 6, rejected: 2, firstError: "2行目の「金額」：金額として読めません：「未定」" });
+    const after = [["100", "100", "100"], ["¥100", "¥200", ""], ["完了", "完了", "完了"]];
     expect(cells(wb)).toEqual(after);
     wb.undo();
     expect(cells(wb)).toEqual(before);
@@ -183,7 +183,7 @@ describe("貼り付け", () => {
       ["いちご", "高い", "未着手"],
     ]);
     expect(r).toEqual({
-      applied: 7,
+      applied: 6,
       rejected: 1,
       firstError: "4行目の「金額」：金額として読めません：「高い」",
       tooLong: 0,

@@ -2214,3 +2214,17 @@ it.each([" ", "　", "\t", "\n", "　文字 ", "0120", "👩‍💻"])("テキ�
   const t = engine.workbook.table(opened.activeTableId!);
   expect(Array.from({ length: t.rowCount }, (_, i) => t.columns[0]!.data.value(t.viewSlot(i)))).toEqual([null, input, input]);
 });
+
+it("短い行は既存の値を残し、末尾のタブは明示的な消去とする", async () => {
+  const { send } = setup();
+  const { tableId } = await importSales(send, "地名,金額\n東京,100\n大阪,200\n奈良,300\n神戸,400\n");
+  const values = parseClipboard("横浜\t500\n京都\n福岡\t\n札幌\t500");
+  const rows = async () => (await send({ type: "getRows", tableId, start: 0, count: 4 })).columns[1];
+  const result = await send({ type: "pasteCells", tableId, row: 0, col: 0, values });
+  expect(await rows()).toEqual(["500", "200", "", "500"]);
+  expect(result.applied).toBe(7);
+  await send({ type: "undo" });
+  expect(await rows()).toEqual(["100", "200", "300", "400"]);
+  await send({ type: "redo" });
+  expect(await rows()).toEqual(["500", "200", "", "500"]);
+});
