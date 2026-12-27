@@ -872,7 +872,7 @@ export default {
     savedTo: (file: string) => `已保存到“${file}”`,
     badExtension: (file: string) => `无法保存到“${file}”。请让文件名以 .bluut、.xlsx、.csv 或 .tsv 结尾`,
     downloaded: (file: string) => `已下载“${file}”`,
-    savedByDownload: (file: string) => `已下载“${file}”。请在浏览器的下载列表中确认是否已保存`,
+    savedByDownload: (file: string) => `已开始下载“${file}”。`,
     invalidEditSave: "正在输入的值与类型不符，未保存。请修正值，或按 Esc 取消输入后再保存",
     invalidEditDownload: "正在输入的值与类型不符，未下载。请修正值，或按 Esc 取消输入后再下载",
     invalidEditOpen: "正在输入的值与类型不符。请修正值，或按 Esc 取消输入后再打开",

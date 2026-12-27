@@ -897,7 +897,7 @@ export const ja = {
     savedTo: (file: string) => `「${file}」に保存しました`,
     badExtension: (file: string) => `「${file}」には保存できません。ファイル名の最後を .bluut・.xlsx・.csv・.tsv のどれかにしてください`,
     downloaded: (file: string) => `「${file}」をダウンロードしました`,
-    savedByDownload: (file: string) => `「${file}」をダウンロードしました。ブラウザのダウンロードの一覧で、保存できたかを確かめてください`,
+    savedByDownload: (file: string) => `「${file}」のダウンロードを開始しました`,
     invalidEditSave: "入力中のセルの値が型に合わないため、保存していません。値を直すか、Esc で入力を取り消してから保存してください",
     invalidEditDownload: "入力中のセルの値が型に合わないため、ダウンロードしていません。値を直すか、Esc で入力を取り消してからダウンロードしてください",
     invalidEditOpen: "入力中のセルの値が型に合いません。値を直すか、Esc で入力を取り消してから開いてください",

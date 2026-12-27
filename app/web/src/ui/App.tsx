@@ -450,6 +450,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     fileTarget, viewerKey, downloaded, savingInBackground, saveNow, saveToFile,
   } = useBookFiles(status.kind === "ready", () => ({
       saveStatus: () => saveStatusRef.current,
+      keepDownload: (): Promise<void> => recovery.keepDownload(),
       engine: () => engineRef.current,
       inferFileChoices: () => choiceDetectionRef.current.file,
       book: () => bookRef.current,

@@ -94,6 +94,7 @@ export type BookFilesUi = {
   hasUnsaved(): boolean;
   /** セルの確定直後でも Worker が最後に通知した状態を返す */
   saveStatus(): SaveStatus;
+  keepDownload(): Promise<void>;
   /** 保存していない変更を「保存する／保存しない／キャンセル」のどれにするか聞く */
   askUnsaved(): Promise<UnsavedChoice>;
   /** セルに入力しているところか（まだ確定していない文字がある） */
@@ -869,7 +870,7 @@ export class BookFiles {
    * 手元のファイルに保存できないブラウザ（Safari・Firefox）の保存：Bluut 形式（.bluut）のファイルをダウンロードする。
    * ダウンロードできたかはページからは分からないので、作って渡せたら保存済みにする（決めた作り。2026-12-11）。
    * 保存済みにしないと、ダウンロードできたあとも閉じるたびに聞き続けることになるため。
-   * 代わりに、知らせでブラウザのダウンロードの一覧を確かめるよう伝える
+   * 通知はダウンロードの開始までとし、自動復旧が有効なら記録を残す。
    */
   private async downloadBook(): Promise<boolean> {
     const engine = this.ui.engine();
@@ -885,6 +886,7 @@ export class BookFiles {
       }
       pending = r.revision;
       this.access.download(r.file, r.fileName);
+      await this.ui.keepDownload();
       await this.markFileSaved(engine, r.revision, this.ui.book().name);
       pending = undefined;
       this.update({ downloaded: true });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, chooseFileToOpen, clickCell, nameBookIfAsked, newBookTab, openApp, saveBook, ribbonButton } from "../helpers";
+import { cellText, chooseFileToOpen, clickCell, nameBookIfAsked, newBookTab, openApp, openRecovery, saveBook, ribbonButton } from "../helpers";
 
 const W = [120, 120];
 
@@ -104,7 +104,7 @@ test("開くといつも名前のない新しいブック。ヘッダーに名�
   const saved = await saveBookWithName(page, "12月の見積");
   expect(saved.name).toBe("12月の見積.bluut");
   await expect(page.getByTestId("save-status")).toHaveText("保存済み");
-  await expect(page.getByTestId("notice")).toHaveText("「12月の見積.bluut」をダウンロードしました。ブラウザのダウンロードの一覧で、保存できたかを確かめてください");
+  await expect(page.getByTestId("notice")).toHaveText("「12月の見積.bluut」のダウンロードを開始しました");
   // 付けた名前をヘッダーとタブに出す。ただの表示（押しても変えられない）。次の保存では聞かない
   const bookName = page.getByTestId("book-name");
   await expect(bookName).toHaveText("12月の見積");
@@ -316,4 +316,19 @@ test("未確定のセル入力は再読み込みから保護し、Esc で取り�
   await expect(editor).toHaveValue("draft");
   await page.keyboard.press("Escape");
   expect(await blocked()).toBe(false);
+});
+
+test("ダウンロード保存の直後に閉じても、設定から最新の値を復旧できる", async ({ page, context }) => {
+  await typeValue(page, "123");
+  await (await ribbonButton(page, "保存")).click();
+  await saveBookWithName(page, "復旧用");
+  await expect(page.getByTestId("save-status")).toHaveText("保存済み");
+  await page.close();
+  const next = await context.newPage();
+  await openApp(next);
+  await openRecovery(next);
+  const dialog = next.getByRole("dialog", { name: "ブックの復旧" });
+  await expect(dialog).toContainText("復旧用");
+  await dialog.getByRole("button", { name: "復旧する" }).click();
+  await expect.poll(() => cellText(next, 0, 0)).toBe("123");
 });

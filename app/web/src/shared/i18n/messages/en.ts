@@ -872,7 +872,7 @@ export default {
     savedTo: (file: string) => `Saved to “${file}”`,
     badExtension: (file: string) => `Can’t save to “${file}”. End the file name with .bluut, .xlsx, .csv or .tsv`,
     downloaded: (file: string) => `Downloaded “${file}”`,
-    savedByDownload: (file: string) => `Downloaded “${file}”. Check your browser’s download list to make sure it was saved`,
+    savedByDownload: (file: string) => `Started downloading “${file}”.`,
     invalidEditSave: "Not saved because the value being entered doesn’t match the column type. Fix the value, or press Esc to cancel the entry, then save",
     invalidEditDownload: "Not downloaded because the value being entered doesn’t match the column type. Fix the value, or press Esc to cancel the entry, then download",
     invalidEditOpen: "The value being entered doesn’t match the column type. Fix the value, or press Esc to cancel the entry, then open the file",

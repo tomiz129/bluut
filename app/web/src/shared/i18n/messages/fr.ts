@@ -872,7 +872,7 @@ export default {
     savedTo: (file: string) => `Enregistré dans « ${file} »`,
     badExtension: (file: string) => `Impossible d’enregistrer dans « ${file} ». Terminez le nom du fichier par .bluut, .xlsx, .csv ou .tsv`,
     downloaded: (file: string) => `« ${file} » téléchargé`,
-    savedByDownload: (file: string) => `« ${file} » téléchargé. Vérifiez dans la liste des téléchargements du navigateur que le fichier a bien été enregistré`,
+    savedByDownload: (file: string) => `Téléchargement de « ${file} » lancé.`,
     invalidEditSave: "Non enregistré : la valeur en cours de saisie ne correspond pas au type. Corrigez-la, ou appuyez sur Échap pour annuler la saisie, puis enregistrez",
     invalidEditDownload: "Non téléchargé : la valeur en cours de saisie ne correspond pas au type. Corrigez-la, ou appuyez sur Échap pour annuler la saisie, puis téléchargez",
     invalidEditOpen: "La valeur en cours de saisie ne correspond pas au type. Corrigez-la, ou appuyez sur Échap pour annuler la saisie, puis ouvrez le fichier",

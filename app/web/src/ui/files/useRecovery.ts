@@ -164,6 +164,7 @@ export function useRecovery(options: Options) {
 
   const changeDraft = useCallback((draft?: RecoveryDraft) => session.current?.changeDraft(draft), []);
   return {
+    keepDownload: async () => { await session.current?.keepDownload(); },
     failed: failed || unavailable, changeDraft, discard: () => session.current?.discard(),
     settings: { recoveryEnabled: enabled, hasRecovery: !!candidates.length, busy, onRecovery },
     dialog: visible && candidates.length ? {

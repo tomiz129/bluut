@@ -141,6 +141,7 @@ function fakeUi(engine: BookEngine, answers: Answers = {}) {
     fail: (e) => errors.push(String(e)),
     openDownloadMenu: () => downloadMenu++,
     activeTableId: () => (answers.activeTableId === undefined ? "t1" : answers.activeTableId),
+    keepDownload: async () => {},
     saveStatus: () => answers.saveStatus ?? "unsaved",
     hasUnsaved: () => answers.unsaved ?? false,
     askUnsaved: async () => {
@@ -365,7 +366,7 @@ describe("BookFiles：Safari・Firefox の保存（ダウンロード）", () =>
     expect(f.downloads).toEqual(["12月の見積.bluut"]);
     expect(u.book()).toEqual({ name: "12月の見積", named: true });
     expect(files.getState().downloaded).toBe(true);
-    expect(u.notices.at(-1)).toBe("「12月の見積.bluut」をダウンロードしました。ブラウザのダウンロードの一覧で、保存できたかを確かめてください");
+    expect(u.notices.at(-1)).toBe("「12月の見積.bluut」のダウンロードを開始しました");
 
     // 名前が付いたので、次は聞かない
     expect(await files.save()).toBe(true);
