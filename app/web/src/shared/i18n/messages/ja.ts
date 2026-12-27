@@ -314,6 +314,17 @@ export const ja = {
       false: "FALSE の数",
     },
   },
+  gridSpeech: {
+    cell: (name: string, row: number) => `${name}、${row}行目`,
+    range: (rows: number, cols: number) => `${rows}行、${cols}列を選択`,
+    join: (parts: string[]) => parts.join("、"),
+    empty: "空白",
+    omitted: "以下省略",
+    readOnly: "読み取り専用",
+    invalid: "入力規則違反",
+    error: (reason: string) => `エラー、${reason}`,
+    loading: "読み込み中",
+  },
   /** 表（grid/GridView.ts） */
   grid: {
     table: "表",

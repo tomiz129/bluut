@@ -299,6 +299,17 @@ export default {
       false: "Anzahl FALSE",
     },
   },
+  gridSpeech: {
+    cell: (name: string, row: number) => `${name}, Zeile ${row}`,
+    range: (rows: number, cols: number) => `${rows} ${rows === 1 ? "Zeile" : "Zeilen"}, ${cols} ${cols === 1 ? "Spalte" : "Spalten"} ausgewählt`,
+    join: (parts: string[]) => parts.join(", "),
+    empty: "Leer",
+    omitted: "Text gekürzt",
+    readOnly: "Schreibgeschützt",
+    invalid: "Eingaberegel verletzt",
+    error: (reason: string) => `Fehler, ${reason}`,
+    loading: "Wird geladen",
+  },
   grid: {
     table: "Tabelle",
     tableTransposed: "Tabelle mit vertauschten Zeilen und Spalten",

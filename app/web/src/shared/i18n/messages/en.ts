@@ -299,6 +299,17 @@ export default {
       false: "Count FALSE",
     },
   },
+  gridSpeech: {
+    cell: (name: string, row: number) => `${name}, row ${row}`,
+    range: (rows: number, cols: number) => `${rows} ${rows === 1 ? "row" : "rows"}, ${cols} ${cols === 1 ? "column" : "columns"} selected`,
+    join: (parts: string[]) => parts.join(", "),
+    empty: "Blank",
+    omitted: "Text truncated",
+    readOnly: "Read-only",
+    invalid: "Validation rule violated",
+    error: (reason: string) => `Error, ${reason}`,
+    loading: "Loading",
+  },
   grid: {
     table: "Table",
     tableTransposed: "Table with rows and columns swapped",

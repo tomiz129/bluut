@@ -299,6 +299,17 @@ export default {
       false: "FALSE 的个数",
     },
   },
+  gridSpeech: {
+    cell: (name: string, row: number) => `${name}，第 ${row} 行`,
+    range: (rows: number, cols: number) => `已选择 ${rows} 行，${cols} 列`,
+    join: (parts: string[]) => parts.join("，"),
+    empty: "空白",
+    omitted: "后文已省略",
+    readOnly: "只读",
+    invalid: "不符合数据验证规则",
+    error: (reason: string) => `错误，${reason}`,
+    loading: "正在加载",
+  },
   grid: {
     table: "表",
     tableTransposed: "行列互换的表",

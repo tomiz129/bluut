@@ -299,6 +299,17 @@ export default {
       false: "Nombre de FALSE",
     },
   },
+  gridSpeech: {
+    cell: (name: string, row: number) => `${name}, ligne ${row}`,
+    range: (rows: number, cols: number) => `Sélection de ${rows} ${rows === 1 ? "ligne" : "lignes"} et ${cols} ${cols === 1 ? "colonne" : "colonnes"}`,
+    join: (parts: string[]) => parts.join(", "),
+    empty: "Vide",
+    omitted: "Texte tronqué",
+    readOnly: "Lecture seule",
+    invalid: "Règle de validation non respectée",
+    error: (reason: string) => `Erreur, ${reason}`,
+    loading: "Chargement",
+  },
   grid: {
     table: "Tableau",
     tableTransposed: "Tableau avec lignes et colonnes inversées",
