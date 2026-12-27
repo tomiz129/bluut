@@ -56,7 +56,7 @@ import { editText, parseInput, type CellRaw, type ParseContext } from "./types/v
 import { ruleError } from "./validation";
 import { makeSeries, SeriesError } from "./types/series";
 import { readOnlyUnlock, readOnlyMessage } from "../shared/readOnly";
-import { decodeWebAddress } from "../shared/links";
+import { decodedInputs, decodeUrlsStep } from "./operations/decodeUrls";
 import { duplicatePositions, scanPositions, type DuplicateArgs } from "./query/duplicates";
 import { widestTexts } from "./query/widest";
 import { copiedTableName, defaultConstantName, defaultTableName, isDefaultTableName, msg } from "../shared/i18n";
@@ -1128,16 +1128,7 @@ export class Workbook {
     const table = this.editable(tableId);
     const r = this.clampRange(table, range);
     const { meta, data } = table.columns[col]!;
-    if (operation === "decodeUrls") {
-      if (meta.type !== "text") return;
-      for (let row = r.rowStart; row < r.rowEnd; row++) {
-        const slot = table.viewSlot(row);
-        if (data.isNull(slot)) continue;
-        const result = decodeWebAddress(data.get(slot) as string);
-        if (result !== "unchanged" && result !== "failed") yield result;
-      }
-      return;
-    }
+    if (operation === "decodeUrls") return yield* decodedInputs(table, r, col);
     if (r.rowEnd <= r.rowStart || r.rowEnd >= table.viewCount()) return;
     const source = [];
     for (let row = r.rowStart; row < r.rowEnd; row++) source.push(data.value(table.viewSlot(row)));
@@ -1173,27 +1164,9 @@ export class Workbook {
   decodeUrls(tableId: string, cellRange: CellRange): { decoded: number; failed: number; firstFailed: string | null } {
     const table = this.editable(tableId);
     const r = this.clampRange(table, cellRange);
-    const changes = new CellChanges(table);
-    let failed = 0;
-    let firstFailed: string | null = null;
-    for (let c = r.colStart; c < r.colEnd; c++) {
-      const { meta, data } = table.columns[c]!;
-      if (meta.type !== "text" || meta.formula !== undefined) continue;
-      for (let row = r.rowStart; row < r.rowEnd; row++) {
-        const slot = table.viewSlot(row);
-        if (data.isNull(slot)) continue;
-        const result = decodeWebAddress(data.get(slot) as string);
-        if (result === "unchanged") continue;
-        if (result === "failed") {
-          failed++;
-          firstFailed ??= msg.workbook.cellAt((table.viewPosition(row) + 1).toLocaleString("ja-JP"), meta.name);
-          continue;
-        }
-        changes.record(data, slot, result);
-      }
-    }
-    if (changes.size > 0) this.commit({ label: msg.history.decode, ...combine([changes]) }, table);
-    return { decoded: changes.size, failed, firstFailed };
+    const { step, result } = decodeUrlsStep(table, r);
+    if (step) this.commit({ label: msg.history.decode, ...step }, table);
+    return result;
   }
 
   /** 選択内で値の直後に続く空欄を、表示順でひとまとまりずつ返す。 */
