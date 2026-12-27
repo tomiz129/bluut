@@ -5,7 +5,7 @@ const theme = (page: Page) => page.evaluate(() => document.documentElement.datas
 /** 表（Canvas）の右の真ん中あたり（空のところ。下には集計行がある）の色。背景の色が変わったかを見る */
 const gridBackground = (page: Page) =>
   page.evaluate(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>("canvas[role=grid]")!;
+    const canvas = document.querySelector<HTMLCanvasElement>("canvas.grid-canvas")!;
     const [r, g, b] = canvas.getContext("2d")!.getImageData(canvas.width - 40, Math.round(canvas.height / 2), 1, 1).data;
     return `${r},${g},${b}`;
   });

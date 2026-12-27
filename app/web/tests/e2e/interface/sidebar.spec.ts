@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, chooseFileToOpen, csv, HEADER_HEIGHT, importCsv, openApp, ROW_HEIGHT, selection, waitForGridDrawn } from "../helpers";
+import { gridCanvas, cellText, chooseFileToOpen, csv, HEADER_HEIGHT, importCsv, openApp, ROW_HEIGHT, selection, waitForGridDrawn } from "../helpers";
 
 // 左サイドパネル（テーブルと定数の一覧）の開閉。閉じると表が広がり、フッターにテーブルの名前を出す。
 // 開閉の状態はブラウザに覚え、ブックには入れない
@@ -10,7 +10,7 @@ const DATA = `${HEAD}\n${ROW(1)}\n${ROW(2)}\n${ROW(3)}\n`;
 const sidebar = (page: Page) => page.getByRole("complementary", { name: "テーブルの一覧" });
 const toggle = (page: Page) => page.getByTestId("sidebar-toggle");
 const width = async (page: Page, name: "grid" | "sidebar") =>
-  Math.round((await (name === "grid" ? page.getByRole("grid", { name: "表" }) : sidebar(page)).boundingBox())!.width);
+  Math.round((await (name === "grid" ? gridCanvas(page, "表") : sidebar(page)).boundingBox())!.width);
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -42,7 +42,7 @@ test("ボタンで閉じると表が広がり、フッターにテーブルの�
 });
 
 test("選んだセルは開閉で変わらず、閉じたあとに押したセルがそのまま選ばれる。入力中の値も残る", async ({ page }) => {
-  const grid = page.getByRole("grid", { name: "表" });
+  const grid = gridCanvas(page, "表");
   const box = (await grid.boundingBox())!;
   // 横にスクロールしていない状態で、1列目の1行目を選んで閉じる
   await page.mouse.click(box.x + 48 + 10, box.y + HEADER_HEIGHT + ROW_HEIGHT / 2);

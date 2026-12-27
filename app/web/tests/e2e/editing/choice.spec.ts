@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { COLUMN_NAME_Y, cellCenter, cellText, clickCell, csv, iconName, importCsv, openApp, openFileSettings, waitForGridDrawn } from "../helpers";
+import { gridCanvas, COLUMN_NAME_Y, cellCenter, cellText, clickCell, csv, iconName, importCsv, openApp, openFileSettings, waitForGridDrawn } from "../helpers";
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -14,7 +14,7 @@ test("自動配色は再起動後も保持し、次に開いたファイルか�
   const openBranch = async (name: string) => {
     await importCsv(page, csv(name, "支店,売上\n東京,1\n大阪,2\n東京,3\n大阪,4\n"));
     await waitForGridDrawn(page);
-    const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+    const box = (await gridCanvas(page, "表").boundingBox())!;
     await page.mouse.click((await cellCenter(page, 0, 0)).x, box.y + COLUMN_NAME_Y);
   };
   await settings();
@@ -68,7 +68,7 @@ test("ファイルと貼り付けの自動判定は別々に保存し、次の�
 });
 
 test("型アイコンに空欄を除いた判定件数が出て、列の設定で選択肢の自動判定の条件を読める", async ({ page }) => {
-  const grid = page.getByRole("grid", { name: "表" });
+  const grid = gridCanvas(page, "表");
   const box = (await grid.boundingBox())!;
   const icon = await page.evaluate(() => window.__bluut!.grid!.typeIconBox(1)!);
   await page.mouse.move(box.x + icon.x + icon.width / 2, box.y + icon.y + icon.height / 2);
@@ -88,7 +88,7 @@ test("1,001行目まで含めた判定結果と元の値を表に表示する", 
   const rows = Array.from({ length: 1000 }, (_, i) => i % 2 ? "東京,西" : "大阪,東");
   await importCsv(page, csv("全件.csv", ["支店,地域", ...rows, "京都, 北 "].join("\n")));
   await waitForGridDrawn(page);
-  const grid = page.getByRole("grid", { name: "表" });
+  const grid = gridCanvas(page, "表");
   const box = (await grid.boundingBox())!;
   for (const [col, title] of [/読み込み時に1001件中3種類を検出/, /型：テキスト/].entries()) {
     const icon = await page.evaluate((c) => window.__bluut!.grid!.typeIconBox(c)!, col);

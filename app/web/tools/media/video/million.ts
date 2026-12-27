@@ -1,6 +1,6 @@
 import { closeSync, mkdirSync, openSync, writeFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { chooseFileToOpen, openApp, waitForGridDrawn } from "../../../tests/e2e/helpers";
+import { gridCanvas, chooseFileToOpen, openApp, waitForGridDrawn } from "../../../tests/e2e/helpers";
 
 const dir = "test-results/intro-sales";
 const path = dir + "/売上明細.csv";
@@ -52,7 +52,7 @@ export async function million(page: Page, shot: (start: number, action: () => Pr
   const size = page.getByTestId("table-size");
   const pause = (ms: number) => page.waitForTimeout(ms);
   const menu = page.getByTestId("filter-popover");
-  const grid = page.getByRole("grid", { name: "表" });
+  const grid = gridCanvas(page, "表");
   const openFilter = async (col: number) => {
     const rect = (await grid.boundingBox())!;
     const header = (await page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c), col))!;

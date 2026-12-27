@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { COLUMN_NAME_Y, columnText, cellCenter, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn } from "../helpers";
+import { gridCanvas, COLUMN_NAME_Y, columnText, cellCenter, clickCell, csv, importCsv, openApp, openSaved, saveBook, waitForGridDrawn } from "../helpers";
 
 // 商品（文字）・金額（数値）・日付。金額の5行目は空
 const SALES = "商品,金額,日付\n品10,300,2026/03/01\nりんご,100,2026/01/15\n品2,500,2025/12/31\nみかん,100,2026/02/01\nぶどう,,2026/04/01\n";
@@ -63,7 +63,7 @@ test("右端の空の列では並べ替えられず、理由を出す。並べ�
 const sortState = (page: Page, col: number) => page.evaluate((c) => window.__bluut!.grid!.sortState(c), col);
 
 async function openHeaderMenu(page: Page, col: number) {
-  const grid = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const grid = (await gridCanvas(page, "表").boundingBox())!;
   const cell = (await page.evaluate((c) => window.__bluut!.grid!.cellBox(0, c), col))!;
   await page.mouse.move(grid.x + cell.x + cell.width / 2, grid.y + COLUMN_NAME_Y);
   const button = (await page.evaluate((c) => window.__bluut!.grid!.headerButtonBox(c, "filter"), col))!;
@@ -85,7 +85,7 @@ test("商品を選んでいても、金額の絞り込みメニューから金�
   await clickCell(page, 0, 0);
   expect(await sortState(page, 0)).toBe("idle");
   expect(await sortState(page, 1)).toBe("hidden");
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   await page.mouse.move((await cellCenter(page, 0, 1)).x, box.y + COLUMN_NAME_Y);
   await expect.poll(() => sortState(page, 1)).toBe("idle");
   const button = (await page.evaluate(() => window.__bluut!.grid!.headerButtonBox(1, "filter")))!;

@@ -74,7 +74,8 @@ describe("設計書の入力例", () => {
 describe("parseInput", () => {
   it("空欄はどの型でも空値にする", () => {
     for (const type of ["text", "number", "currency", "date", "boolean", "choice"] as const) {
-      expect(parse(type, "  ")).toEqual({ ok: true, value: null });
+      expect(parse(type, "")).toEqual({ ok: true, value: null });
+      expect(parse(type, "  ")).toEqual({ ok: true, value: type === "text" ? "  " : null });
     }
   });
 
@@ -109,8 +110,10 @@ describe("parseInput", () => {
       message: "有効数字が15桁を超える数は正確に持てないため、入れられません：「1234567890.123456」",
     });
     // 通貨は小数10桁まで
-    expect(parse("currency", "$0.1234567891")).toEqual({ ok: true, value: 0.1234567891 });
-    expect(parse("currency", "$0.30000000000000004")).toMatchObject({ ok: false, message: expect.stringMatching(/^小数は10桁までです/) });
+    const usd = { format: { ...DEFAULT_FORMAT, currency: "USD" as const } };
+    expect(parse("currency", "$12.50", usd)).toEqual({ ok: true, value: 12.5 });
+    expect(parse("currency", "$0.1234567891", usd)).toEqual({ ok: true, value: 0.1234567891 });
+    expect(parse("currency", "$0.30000000000000004", usd)).toMatchObject({ ok: false, message: expect.stringMatching(/^小数は10桁までです/) });
     // 桁が多くても数の形でないものは、ふつうの「読めません」
     expect(parse("number", "12345678901234567a")).toMatchObject({ ok: false, message: expect.stringMatching(/^数値として読めません/) });
   });
@@ -120,7 +123,6 @@ describe("parseInput", () => {
     ["￥980", 980],
     ["-¥1,200", -1200],
     ["¥-1,200", -1200],
-    ["$12.50", 12.5],
     ["3000", 3000],
   ])("通貨：%s → %d", (input, expected) => {
     expect(parse("currency", input)).toEqual({ ok: true, value: expected });
@@ -187,6 +189,16 @@ describe("formatValue", () => {
     expect(formatValue(meta("number"), 0.1 + 0.2, 1)).toBe("0.3");
     const fixed = meta("number", { format: { ...DEFAULT_FORMAT, decimals: 1 } });
     expect(formatValue(fixed, 1.2222, 4)).toBe("1.2");
+  });
+
+  it("丸めてゼロになる数値・通貨・% は表示だけ負号を省く", () => {
+    const number = meta("number", { format: { ...DEFAULT_FORMAT, decimals: 0 } });
+    expect(formatValue(number, -0.4)).toBe("0");
+    expect(formatValue(number, -0.5)).toBe("-1");
+    expect(editText(number, -0.4)).toBe("-0.4");
+    expect(formatValue(meta("currency"), -0.4)).toBe("¥0");
+    expect(formatValue(meta("currency"), -0.5)).toBe("-¥1");
+    expect(formatValue(meta("number", { format: { ...DEFAULT_FORMAT, decimals: 1, percent: true } }), -0.0004)).toBe("0.0%");
   });
 
   it("通貨：通貨ごとの記号と小数の桁数、マイナス", () => {

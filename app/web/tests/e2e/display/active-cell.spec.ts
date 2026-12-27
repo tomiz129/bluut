@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "../fixtures";
-import { clickCell, csv, importCsv, openApp, headerButton, ribbonButton, waitForGridDrawn } from "../helpers";
+import { gridCanvas, clickCell, csv, importCsv, openApp, headerButton, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 文字や罫線に重ならないよう、セル左上の余白で背景色を比較する。
 function backgrounds(page: Page) {
-  return page.getByRole("grid").evaluate((element) => {
+  return gridCanvas(page).evaluate((element) => {
     const canvas = element as HTMLCanvasElement;
     const rect = canvas.getBoundingClientRect();
     const pixel = (row: number, col: number) => {
@@ -18,7 +18,7 @@ function backgrounds(page: Page) {
 
 // 交点を避け、行の上下と列の左右の罫線を同じ位置で比較する。
 function bandEdges(page: Page) {
-  return page.getByRole("grid").evaluate((element) => {
+  return gridCanvas(page).evaluate((element) => {
     const canvas = element as HTMLCanvasElement;
     const rect = canvas.getBoundingClientRect();
     const cell = window.__bluut!.grid!.cellBox(1, 1)!;
@@ -87,7 +87,7 @@ test("固定列をまたいで行が強調され、先頭列の左端にも罫�
   await clickCell(page, 0, 0);
   await page.keyboard.press("ControlOrMeta+Alt+Digit8");
   await clickCell(page, 1, 0);
-  const leftEdge = () => page.getByRole("grid").evaluate((element) => {
+  const leftEdge = () => gridCanvas(page).evaluate((element) => {
     const canvas = element as HTMLCanvasElement;
     const cell = window.__bluut!.grid!.cellBox(0, 0)!;
     const ctx = canvas.getContext("2d")!;

@@ -1,3 +1,4 @@
+import type { CurrencySource } from "./cellClipboard";
 import { type FunctionSignature } from "./functionInfo";
 // 画面側と Worker のあいだでやり取りするメッセージの型。
 // 両側から import されるので、DOM にも Worker 固有の API にも依存しない。
@@ -11,7 +12,7 @@ import type { GroupSpec } from "./group";
 
 export type { ColumnType } from "./schema";
 
-export const ENGINE_PROTOCOL_VERSION = 75;
+export const ENGINE_PROTOCOL_VERSION = 76;
 
 export const CSV_ENCODINGS = {
   "utf-8": "UTF-8",
@@ -472,7 +473,7 @@ export type EngineRequestBody =
   | { type: "createTable" }
   /** row が行数と同じなら新しい行に、columnId が null なら右端の新しい列に入力する */
   | { type: "setCell"; tableId: string; row: number; columnId: string | null; input: string; addChoice?: boolean }
-  | { type: "pasteCells"; inferChoices?: boolean; confirmed?: boolean; tableId: string; row: number; col: number; values: string[][] }
+  | { type: "pasteCells"; source?: CurrencySource | undefined; inferChoices?: boolean; confirmed?: boolean; tableId: string; row: number; col: number; values: string[][] }
   /** 範囲に今日の日付か今の日時を入れる。値は画面側の時計で作る（date：2026-12-06、datetime：2026-12-06 14:30:05） */
   | { type: "insertNow"; tableId: string; range: CellRange; kind: "date" | "datetime"; now: NowText }
   | { type: "clearCells"; cutVersion?: number; tableId: string; range: CellRange }
@@ -686,7 +687,7 @@ export type EngineResultMap = {
     | { ok: true; workbook: WorkbookInfo; filled: number }
     | { ok: false; needOverwrite: number }
     | { ok: false; message: string };
-  copyCells: { text: string; cutVersion: number };
+  copyCells: { text: string; source?: CurrencySource; exact?: string; cutVersion: number };
   addRows: { workbook: WorkbookInfo };
   promoteHeaders: EditResult & ({ ok: true; changed: number } | { ok: false });
   deleteRows: { workbook: WorkbookInfo };

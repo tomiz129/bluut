@@ -239,6 +239,36 @@ describe("絞り込みの条件", () => {
     expect(filterValues(many, many.columns[0]!)).toEqual({ ok: false });
   });
 
+  it.each([
+    ["currency", [33.3333333333333, 100.333333333333, 33.3333333333]],
+    ["number", [0.1 + 0.2, 0.3, 1.5e20, 1.2345678901234567e-16]],
+    ["datetime", [0, 1, -1]],
+    ["date", [20001, 20002, 20003]],
+    ["time", [0, 1, 86399999]],
+  ] as const)("「この値で絞り込む」で %s の元の行に一致し、近い別の値を含まない", async (type, values) => {
+    const t = testTable("t1", "表", [[meta("c1", "値", type), [...values]]]);
+    for (let i = 0; i < values.length; i++) {
+      const condition = conditionFromCell(t, t.columns[0]!, i);
+      expect(await rowsMatching(t, [on("c1", condition)])).toEqual([i]);
+    }
+  });
+
+  it("パーセントも元の値を丸めずに絞り込む", async () => {
+    const values = [0.1 + 0.2, 0.3, 0, -0.07, 1.2345678901234567e-16];
+    const t = testTable("t1", "表", [[meta("c1", "率", "number", { format: { ...DEFAULT_FORMAT, percent: true } }), values]]);
+    for (let i = 0; i < values.length; i++) {
+      const condition = conditionFromCell(t, t.columns[0]!, i);
+      expect(await rowsMatching(t, [on("c1", condition)])).toEqual([i]);
+    }
+  });
+
+  it("通貨の絞り込みは空の範囲・不正な数・異通貨を受け付けない", () => {
+    for (const input of ["", " ", "NaN", "Infinity", "0x10", "1e5", "€100", "100円両", "10.1234567890123456789"]) {
+      const filter = on("c2", { kind: "range", min: input, max: input });
+      expect(() => predicateForAll(sales(), [filter], defaultContext())).toThrow(FilterError);
+    }
+  });
+
   it("セルの値と同じ行の条件：一覧で選べる型は値、数値・日付は同じ値の範囲、空のセルは「空のセル」", () => {
     const t = sales();
     expect(conditionFromCell(t, t.columns[0]!, 1)).toEqual({ kind: "values", values: ["みかん"], empty: false });

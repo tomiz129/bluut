@@ -41,6 +41,12 @@ export class RowCache {
     private readonly maxBlocks = 256,
   ) {}
 
+  /** 描画用に残した更新前の値を、現在のセルの情報として読み上げない。 */
+  isCurrent(row: number): boolean {
+    const block = this.blocks.get(Math.floor(row / this.blockSize));
+    return !!block?.data && !block.stale;
+  }
+
   /** 取り置いた値を返す。まだなければ undefined（取得の依頼は prefetch で行う） */
   getCell(row: number, col: number): string | undefined {
     const block = this.blocks.get(Math.floor(row / this.blockSize));

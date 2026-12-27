@@ -11,6 +11,7 @@ import { message } from "../appText";
 import type { EngineClient, Progress } from "../engineClient";
 import { FORMAT_LABELS, type FileVersion, FileWriteError, fileVersion, sameVersion, baseName, formatOfName, type OpenedFormat } from "./localFile";
 import type { FileAccess, FileHandle, LocalFileAccess, OpenedFile } from "./fileAccess";
+import { readBrowserBook, writeBrowserBook, type BrowserBook } from "./browserBooks";
 import { fetchSample, sampleFileName } from "./sample";
 
 function selectedVersion(access: LocalFileAccess, handle: FileHandle): Promise<FileVersion | null> {
@@ -26,6 +27,7 @@ export type BookEngine = Pick<EngineClient, "request">;
  * overwriteChecked：Excel・CSV・TSV に上書きしてよいか、もう確かめた。font：開いた Excel のファイルの本文のフォント
  */
 export type FileTarget = {
+  browser?: BrowserBook;
   handle: FileHandle | null;
   name: string;
   format: OpenedFormat | null;
@@ -36,8 +38,10 @@ export type FileTarget = {
 
 /** 画面に出すための今の状態 */
 export type BookFilesState = {
+  /** 一覧で開いた項目。保存先を持てないブラウザでも、読み込み成功時にだけ更新する。 */
+  viewerKey?: string | undefined;
   csvSource?: (OpenedFile & { asCopy: boolean }) | null;
-  /** 保存先のファイル（手元のファイルに保存できるブラウザだけ）。null は新しいブックか、保存先のないブック */
+  /** 保存先のファイルまたはブラウザ内のブック。null は新しいブックか、保存先のないブック */
   target: FileTarget | null;
   /** 開いているブックを、このページでダウンロードして保存したか（保存先のないブックでも「保存済み」を出す） */
   downloaded: boolean;
@@ -74,7 +78,7 @@ export type BookFilesUi = {
   commitEdit(): Promise<boolean>;
   confirm(ask: ConfirmAsk): Promise<boolean>;
   /** 名前のないブックをダウンロードする前に名前を聞く。やめたら null */
-  askBookName(): Promise<string | null>;
+  askBookName(browserTitle?: string): Promise<string | null>;
   /** ヘッダーに進み具合を出す */
   headerProgress(label: string, cancel?: () => void): { progress: Progress; done(): void };
   notice(text: string, kind?: "done" | "warning"): void;
@@ -92,6 +96,7 @@ export type BookFilesUi = {
   hasUnsaved(): boolean;
   /** セルの確定直後でも Worker が最後に通知した状態を返す */
   saveStatus(): SaveStatus;
+  keepDownload(): Promise<void>;
   /** 保存していない変更を「保存する／保存しない／キャンセル」のどれにするか聞く */
   askUnsaved(): Promise<UnsavedChoice>;
   /** セルに入力しているところか（まだ確定していない文字がある） */
@@ -201,12 +206,12 @@ export class BookFiles {
     return this.savingRun !== null;
   }
 
-  /** 別のブックを開いた。保存先を覚え直す（手元のファイルに保存できないブラウザでは覚えない） */
-  bookOpened(target: FileTarget | null): void {
+  /** 別のブックを開いた。継続して書き込める保存先だけを覚える。 */
+  bookOpened(target: FileTarget | null, viewerKey?: string): void {
     this.bookGeneration++;
     this.changedWhileSaving = false;
     this.outsideNoticed = null;
-    this.update({ csvSource: null, target: this.access.canWriteInPlace ? target : null, downloaded: false });
+    this.update({ csvSource: null, viewerKey, target: target?.browser || this.access.canWriteInPlace ? target : null, downloaded: false });
   }
 
   // ---- 開く ----
@@ -370,6 +375,26 @@ export class BookFiles {
     }
   };
 
+  openBrowser = async (book: BrowserBook): Promise<void> => {
+    if (!this.ui.engine() || this.ui.isBusy()) return;
+    if (this.isSaving) return this.ui.error(msg.app.saving);
+    if (!(await this.ui.commitEdit())) return this.ui.error(msg.app.invalidEditOpen);
+    this.ui.setSwitching(true);
+    try {
+      const before = this.state.target?.browser;
+      if (!(await this.confirmDiscard())) return;
+      // 同じブックを開き直す前に保存した場合は、その保存で確定した版を読む。
+      const latest = this.state.target?.browser;
+      if (before?.name === book.name && latest && latest !== before) book = latest;
+      const file = await readBrowserBook(book);
+      await this.load(file, null, null, { browser: book });
+    } catch (e) {
+      this.ui.fail(e);
+    } finally {
+      this.ui.setSwitching(false);
+    }
+  };
+
   dismissEncoding = () => this.update({ csvSource: null });
 
   chooseEncoding = async () => {
@@ -379,7 +404,7 @@ export class BookFiles {
     if (encoding && this.state.csvSource === source) await this.openPicked(source, source.asCopy, encoding);
   };
 
-  private async openPicked({ file, handle }: OpenedFile, asCopy = false, encoding?: CsvFileEncoding): Promise<void> {
+  private async openPicked({ file, handle, viewerKey }: OpenedFile, asCopy = false, encoding?: CsvFileEncoding): Promise<void> {
     const engine = this.ui.engine();
     if (!engine || this.ui.isBusy()) return;
     if (this.isSaving) {
@@ -408,7 +433,7 @@ export class BookFiles {
       this.ui.setSwitching(false);
       return;
     }
-    await this.load(file, handle, csv ? "openCsv" : excel ? "openExcel" : null, { asCopy, encoding });
+    await this.load(file, handle, csv ? "openCsv" : excel ? "openExcel" : null, { asCopy, encoding, viewerKey });
   }
 
   /**
@@ -416,7 +441,7 @@ export class BookFiles {
    * reload なら、開いていた表・スクロールの位置・選んだセルを残し、真ん中の進み具合は出さない（1手ずつ書き戻すマクロで、画面がちらつかないように）
    */
   private async load(file: File, handle: FileHandle | null, kind: "openCsv" | "openExcel" | null,
-    { reload = false, asCopy = false, encoding }: { reload?: boolean; asCopy?: boolean; encoding?: CsvFileEncoding | undefined } = {},
+    { reload = false, asCopy = false, encoding, viewerKey, browser }: { browser?: BrowserBook; viewerKey?: string | undefined; reload?: boolean; asCopy?: boolean; encoding?: CsvFileEncoding | undefined } = {},
   ): Promise<void> {
     const engine = this.ui.engine();
     if (!engine) {
@@ -464,14 +489,15 @@ export class BookFiles {
       }
       // 手元のファイルに保存できるなら、開いたファイルを保存先として覚える（選ぶ画面を使わずに開いたときは、初めの保存で場所を選ぶ）
       this.bookOpened(asCopy ? null : {
+        ...(browser && { browser }),
         handle,
         name: file.name,
         format: formatOfName(file.name),
         version: handle ? fileVersion(file) : null,
         overwriteChecked: false,
         font: "font" in r && typeof r.font === "string" ? r.font : null,
-      });
-      if ("inferredShiftJis" in r && r.inferredShiftJis) this.update({ csvSource: { file, handle, asCopy } });
+      }, reload ? this.state.viewerKey : viewerKey);
+      if ("inferredShiftJis" in r && r.inferredShiftJis) this.update({ csvSource: { file, handle, asCopy, viewerKey } });
       this.ui.showBook(r, reload);
       // 読み込みを始めてから、表が描けるまでを測る
       if (kind && r.activeTableId) this.ui.measureLoad(r.activeTableId, startedAt);
@@ -622,8 +648,10 @@ export class BookFiles {
   /** 保存する。手元のファイルに保存できるなら、開いたファイルに上書きする（新しいブックなら保存先を聞く）。保存できたら true */
   save = (): Promise<boolean> => this.enqueueSave(false);
 
+  saveBrowserAs = () => this.enqueueSave("browser");
+
   /** 保存先選択・確認も含めて順に処理する。別名保存をまたいで通常保存をまとめない。 */
-  private enqueueSave(asNew: boolean): Promise<boolean> {
+  private enqueueSave(asNew: boolean | "browser"): Promise<boolean> {
     // 取り込み中は画面の表数が古い。ショートカットからもその状態で保存形式を決めない。
     if (!this.ui.engine() || this.ui.isBusy()) return Promise.resolve(false);
     const previous = this.savingRun;
@@ -646,7 +674,7 @@ export class BookFiles {
     return run;
   }
 
-  private async saveNow(asNew: boolean, generation: number): Promise<boolean> {
+  private async saveNow(asNew: boolean | "browser", generation: number): Promise<boolean> {
     // 入力中のセルは先に確定する。型に合わなければ保存しない
     if (!(await this.ui.commitEdit())) {
       this.ui.saveError(msg.app.invalidEditSave);
@@ -658,6 +686,11 @@ export class BookFiles {
     }
     if (generation !== this.bookGeneration) return false;
     const target = this.state.target;
+    if (asNew === "browser" || (!asNew && target?.browser)) {
+      if (!asNew && this.ui.saveStatus() === "saved") return true;
+      if (!(await this.confirmValidation()) || generation !== this.bookGeneration) return false;
+      return this.writeBrowser(generation, asNew ? undefined : target?.browser);
+    }
     // 入力確定後の状態で判断する。別形式への保存が必要な .xls・.xlsm は従来どおり保存先を尋ねる。
     if (!asNew && target?.handle && target.format !== null && target.format !== "xls") {
       const status = this.ui.saveStatus();
@@ -686,6 +719,40 @@ export class BookFiles {
     }
     return this.enqueueSave(true);
   };
+
+  private async writeBrowser(generation: number, previous?: BrowserBook): Promise<boolean> {
+    const engine = this.ui.engine();
+    if (!engine) return false;
+    const name = previous?.name ?? await this.ui.askBookName(this.state.target?.browser ? msg.browserBooks.saveAs : msg.browserBooks.save);
+    if (!name || generation !== this.bookGeneration) return false;
+    const busy = this.ui.headerProgress(msg.app.savingProgress);
+    this.update({ saving: true });
+    let pending: number | undefined;
+    try {
+      const r = await engine.request({ type: "fileContent", format: "bluut" }, busy.progress);
+      if (!r.ok) {
+        this.ui.saveError(r.message);
+        return false;
+      }
+      pending = r.revision;
+      if (generation !== this.bookGeneration) return false;
+      const browser = await writeBrowserBook(name, r.file, previous);
+      if (generation !== this.bookGeneration) return false;
+      await this.markFileSaved(engine, r.revision, name);
+      pending = undefined;
+      if (generation !== this.bookGeneration) return false;
+      this.update({ csvSource: null, viewerKey: undefined, downloaded: false,
+        target: { browser, name: name + ".bluut", handle: null, format: "bluut", version: null, overwriteChecked: false, font: null } });
+      this.savedNotice(msg.app.savedTo(name), r.renamed, true);
+      return true;
+    } catch (e) {
+      this.ui.saveError(message(e));
+      return false;
+    } finally {
+      if (pending !== undefined) await this.discardSave(engine, pending);
+      busy.done();
+    }
+  }
 
   private settingsWarnings(format: FileFormat): string[] {
     if (format === "bluut") return [];
@@ -867,7 +934,7 @@ export class BookFiles {
    * 手元のファイルに保存できないブラウザ（Safari・Firefox）の保存：Bluut 形式（.bluut）のファイルをダウンロードする。
    * ダウンロードできたかはページからは分からないので、作って渡せたら保存済みにする（決めた作り。2026-12-11）。
    * 保存済みにしないと、ダウンロードできたあとも閉じるたびに聞き続けることになるため。
-   * 代わりに、知らせでブラウザのダウンロードの一覧を確かめるよう伝える
+   * 通知はダウンロードの開始までとし、自動復旧が有効なら記録を残す。
    */
   private async downloadBook(): Promise<boolean> {
     const engine = this.ui.engine();
@@ -883,6 +950,7 @@ export class BookFiles {
       }
       pending = r.revision;
       this.access.download(r.file, r.fileName);
+      await this.ui.keepDownload();
       await this.markFileSaved(engine, r.revision, this.ui.book().name);
       pending = undefined;
       this.update({ downloaded: true });
@@ -1046,7 +1114,7 @@ export class BookFiles {
       pending = undefined;
       if (generation !== this.bookGeneration) return false;
       // 続けて保存するときに、書き換えられたと見誤らないよう、すぐ覚え直す
-      this.update({ csvSource: null, target: { handle, name: handle.name, format, version, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
+      this.update({ csvSource: null, viewerKey: isNew ? undefined : this.state.viewerKey, target: { handle, name: handle.name, format, version, overwriteChecked: true, font: format === "xlsx" ? recommendedFontName() : target.font } });
       this.savedNotice(msg.app.savedTo(handle.name), r.renamed, format === "bluut");
       return true;
     } catch (e) {

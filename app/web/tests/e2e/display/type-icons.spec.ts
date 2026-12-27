@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickTypeIcon, iconName, csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
+import { gridCanvas, cellText, clickTypeIcon, iconName, csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 // 支店（テキスト）・金額（数値）・日付・済（TRUE / FALSE の文字列）
 const SALES = "支店,金額,日付,済\n東京,1200,2026-12-01,TRUE\n大阪,300,2026-12-02,FALSE\n";
@@ -12,10 +12,10 @@ test.beforeEach(async ({ page }) => {
 
 test("見出しの型は、列名の左のアイコンで見せ、マウスを乗せると名前が出る", async ({ page }) => {
   expect(await Promise.all([0, 1, 2, 3].map((c) => iconName(page, c)))).toEqual(["テキスト", "数値", "日付", "テキスト"]);
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   const icon = (await page.evaluate(() => window.__bluut!.grid!.typeIconBox(1)))!;
   await page.mouse.move(box.x + icon.x + icon.width / 2, box.y + icon.y + icon.height / 2);
-  await expect(page.getByRole("grid", { name: "表" })).toHaveAttribute("title", "型：数値\n押すと型を変えられます");
+  await expect(gridCanvas(page, "表")).toHaveAttribute("title", "型：数値\n押すと型を変えられます");
 });
 
 test("アイコンを押すと型のメニューが出て、選ぶと型が変わる。値が消えるときは先に確かめる", async ({ page }) => {

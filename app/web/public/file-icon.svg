@@ -1,14 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Bluut (.bluut)">
-  <g stroke="#164BC4" stroke-width="5" stroke-linejoin="round">
+  <g stroke="#204F91" stroke-width="5" stroke-linejoin="round">
     <path fill="#FFF" d="M28 7H77L110 40V111Q110 121 100 121H28Q18 121 18 111V17Q18 7 28 7Z"/>
-    <path fill="#54ADF2" d="M77 7V32Q77 40 85 40H110Z"/>
+    <path fill="#B5E3FF" d="M77 7V32Q77 40 85 40H110Z"/>
   </g>
   <g transform="translate(33 45) scale(.484375)">
-    <rect width="128" height="128" rx="32" fill="#E1EFFF"/>
-    <path fill="#54ADF2" d="M26 28Q26 18 36 18H42V110H36Q26 110 26 100Z"/>
-    <g fill="none" stroke-width="16">
-      <path stroke="#164BC4" d="M46 26H75a14 14 0 0 1 0 28H46"/>
-      <path stroke="#4688DD" d="M46 74H79a14 14 0 0 1 0 28H46"/>
-    </g>
+    <linearGradient id="blue" x2="1" y2="1">
+      <stop stop-color="#568FCD"/>
+      <stop offset="1" stop-color="#204F91"/>
+    </linearGradient>
+    <rect width="128" height="128" rx="29" fill="url(#blue)"/>
+    <path fill="#B5E3FF" d="M24 22H74C103 22 110 49 91 62C116 73 108 106 78 106H24V89H77C93 89 93 71 77 71H50V55H74C88 55 88 39 74 39H24Z"/>
+    <path fill="white" d="M24 22H42V89H78L70 106H24Z"/>
   </g>
 </svg>

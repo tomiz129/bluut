@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { COLUMN_NAME_Y, cellCenter, columnText, clickCell, csv, importCsv, openApp, headerButton, ribbonButton, waitForGridDrawn } from "../helpers";
+import { gridCanvas, COLUMN_NAME_Y, cellCenter, columnText, clickCell, csv, importCsv, openApp, headerButton, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 支店（文字）・金額（数値）
 const SALES = "支店,金額\n東京,1200\n大阪,300\n東京,800\n名古屋,500\n東京,200\n";
@@ -46,7 +46,7 @@ test("「重複する値」で絞り込むと、最初の行を含む東京の3�
 });
 
 test("見出しの絞り込みボタンから数値の範囲で絞り込み、読めない値は理由を出す。列の条件を消せる", async ({ page }) => {
-  const grid = page.getByRole("grid", { name: "表" });
+  const grid = gridCanvas(page, "表");
   const box = (await grid.boundingBox())!;
   // 選んでいるセルの列（とマウスを乗せた列）の見出しに、絞り込みのボタンが出る
   expect(await page.evaluate(() => window.__bluut!.grid!.filterButtonState(1))).toBe("hidden");

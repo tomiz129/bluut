@@ -9,19 +9,19 @@ import type { Busy } from "../actions/context";
 import type { BookFilesState } from "../files/bookFiles";
 import { GearIcon, GlobeIcon, MoonIcon, CommandPaletteIcon, SunIcon } from "../components/icons";
 import { HeaderMenu } from "../menus/HeaderMenu";
-import { palettes, defaultPalette, type Palette } from "../preferences/palettes";
+import { palettes, type Palette } from "../preferences/palettes";
 import { SHORTCUTS, formatShortcut, withShortcut } from "../commands/shortcuts";
 
 function BrandIcon({ palette, size }: { palette: Palette; size: number }) {
-  const [background, stem, upper, lower] = palette.icon;
+  if (!palette.icon) {
+    return <img src={`${import.meta.env.BASE_URL}icon.svg`} width={size} height={size} alt="" />;
+  }
+  const [background, letterL, letterB] = palette.icon;
   return (
     <svg width={size} height={size} viewBox="0 0 128 128" aria-hidden="true">
-      <rect width="128" height="128" rx="32" fill={background} />
-      <path fill={stem} d="M26 28Q26 18 36 18H42V110H36Q26 110 26 100Z" />
-      <g strokeWidth="16" fill="none">
-        <path stroke={upper} d="M46 26H75a14 14 0 0 1 0 28H46" />
-        <path stroke={lower} d="M46 74H79a14 14 0 0 1 0 28H46" />
-      </g>
+      <rect width="128" height="128" rx="29" fill={background} />
+      <path fill={letterB} d="M24 22H74C103 22 110 49 91 62C116 73 108 106 78 106H24V89H77C93 89 93 71 77 71H50V55H74C88 55 88 39 74 39H24Z" />
+      <path fill={letterL} d="M24 22H42V89H78L70 106H24Z" />
     </svg>
   );
 }
@@ -77,20 +77,23 @@ export function TopBar({
   return (
     <div className="topbar">
       <h1 className="app-title" aria-label="Bluut">
-        {palette === defaultPalette
-          ? <img src={`${import.meta.env.BASE_URL}icon.svg`} width="30" height="30" alt="" />
-          : <BrandIcon palette={palette} size={30} />}
+        <BrandIcon palette={palette} size={30} />
         <span>Bluut</span>
       </h1>
       {actions}
       <div className="book-info">
-        {book.named && (
+        {book.named && !fileTarget?.browser && (
           <span className="book-title" data-testid="book-name" title={`${book.name}\n${msg.app.bookName}`}>
             {book.name}
           </span>
         )}
         {ready && (
           <>
+            {fileTarget?.browser && (
+              <span className="save-target" data-testid="save-target" title={fileTarget.browser.name}>
+                {msg.browserBooks.target} · <bdi>{fileTarget.browser.name}</bdi>
+              </span>
+            )}
             {canWriteInPlace && fileTarget?.handle && (
               <span className="save-target" data-testid="save-target" title={msg.app.saveTarget(fileTarget.name)}>
                 {fileTarget.name}
@@ -102,7 +105,7 @@ export function TopBar({
                 ? headerTask.label + (headerTask.total > 0 && headerTask.loaded < headerTask.total ? ` ${Math.floor((headerTask.loaded / headerTask.total) * 100)}%` : "")
                 : savingInBackground
                   ? msg.app.savingProgress
-                  : saveBlocked?.reason ?? (save === "saved" && !fileTarget?.handle && !downloaded ? "" : saveLabel(save))}
+                  : saveBlocked?.reason ?? (save === "saved" && !fileTarget?.handle && !fileTarget?.browser && !downloaded ? "" : saveLabel(save))}
             </span>
             {headerTask?.cancel && <button type="button" className="task-cancel" onClick={headerTask.cancel}>{msg.filter.cancel}</button>}
           </>

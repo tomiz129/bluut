@@ -45,6 +45,7 @@ export function createRibbonItems(
     ctx,
     workbook,
     FILE_SAVE,
+    browserTarget,
     activeBands,
     transposed,
     allHideRepeats,
@@ -52,6 +53,7 @@ export function createRibbonItems(
     ctx: ActionContext;
     workbook: WorkbookInfo;
     FILE_SAVE: boolean;
+    browserTarget: boolean;
     activeBands: boolean;
     transposed: boolean;
     allHideRepeats: boolean;
@@ -61,11 +63,13 @@ export function createRibbonItems(
   return {
     newBook: { command: cmd("newBook"), icon: NewBookIcon },
     importFiles: { command: cmd("importFiles"), icon: ImportIcon },
+    browserList: { command: cmd("browserList"), icon: OpenIcon },
+    browserSave: { command: cmd("browserSave"), icon: SaveAsIcon },
     open: { command: cmd("open"), icon: OpenIcon },
     save: {
       command: cmd("save"),
       icon: SaveIcon,
-      title: FILE_SAVE ? (workbook.hasScripts ? msg.scripts.saveFormat : msg.ribbon.saveTitle) : msg.ribbon.downloadBluutTitle,
+      title: browserTarget ? msg.browserBooks.save : FILE_SAVE ? (workbook.hasScripts ? msg.scripts.saveFormat : msg.ribbon.saveTitle) : msg.ribbon.downloadBluutTitle,
     },
     saveAs: {
       command: cmd("saveAs"),

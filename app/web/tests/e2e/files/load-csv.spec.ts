@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { SMALL_CSV, cellText, clickCell, csv, dropFile, importCsv, openApp, waitForGridDrawn } from "../helpers";
+import { gridCanvas, SMALL_CSV, cellText, clickCell, csv, dropFile, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 test("通常の画面では CSV を開いても完了通知や読み込み時間を表示しない", async ({ page }) => {
   await page.goto("/");
@@ -105,7 +105,7 @@ test("ホイールとキーボードでスクロールできる", async ({ page 
   const rows = Array.from({ length: 5000 }, (_, i) => `${i + 1},行${i + 1}`).join("\n");
   await importCsv(page, csv("many.csv", `番号,名前\n${rows}\n`));
   await expect(page.getByTestId("table-size")).toHaveText("5,000行 × 2列");
-  const grid = page.getByRole("grid", { name: "表" });
+  const grid = gridCanvas(page, "表");
   const scrollY = () => page.evaluate(() => window.__bluut!.grid!.scrollPosition.y);
 
   await grid.hover();

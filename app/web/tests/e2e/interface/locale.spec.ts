@@ -154,7 +154,7 @@ test("英語の画面では、リボン・操作を探す・表の読み上げ�
   await waitForGridDrawn(page);
   await expect(page.getByRole("button", { name: "Find", exact: true })).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Tables" })).toBeVisible();
-  await expect(page.getByRole("grid", { name: "Table" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Table", exact: true })).toBeVisible();
 
   await page.keyboard.press("ControlOrMeta+KeyK");
   await expect(page.getByRole("dialog", { name: "Search commands" })).toBeVisible();
@@ -164,7 +164,7 @@ test("英語の画面では、リボン・操作を探す・表の読み上げ�
 
   await page.getByTestId("locale-button").click();
   await page.getByRole("menuitemradio", { name: "日本語" }).click();
-  await expect(page.getByRole("grid", { name: "表" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "表", exact: true })).toBeVisible();
   // 選んだあとは言語のメニューを閉じ、表にフォーカスを戻す
   await expect(page.getByRole("menu")).toBeHidden();
   await expect(page.getByTestId("cell-editor")).toBeFocused();

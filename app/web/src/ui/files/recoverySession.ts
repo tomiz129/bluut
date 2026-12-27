@@ -14,7 +14,7 @@ export function acquire(key: string): Promise<Release | null> {
   });
 }
 
-type Owner = { key: string; release?: Release };
+type Owner = { key: string; release?: Release; downloaded?: boolean };
 export class RecoverySession {
   private owner: Owner | undefined;
   // 別のブックを開いても、接続が切れたエディターの下書きは元の記録と一緒に保護する。
@@ -94,34 +94,56 @@ export class RecoverySession {
   }
 
   private remove(owner: Owner) {
+    if (owner.downloaded) {
+      this.pending = this.pending.finally(() => owner.release?.());
+      return;
+    }
     // 進行中の書き込み完了後に消す。終了後の書き戻しや他タブでの誤復旧を防ぐ。
     this.pending = this.pending.then(() => deleteRecovery(owner.key))
       .catch(() => this.warn(true)).finally(() => owner.release?.());
   }
 
   private schedule() {
-    if (!this.dirty && !this.draft) { void this.discard(); return; }
+    if (!this.dirty && !this.draft) {
+      this.cancel();
+      if (!this.owner?.downloaded) void this.discard();
+      return;
+    }
     if (!this.generation) return;
     const now = Date.now();
     if (this.timer === undefined) this.first = now;
     this.cancel();
     this.timer = window.setTimeout(() => {
       this.timer = undefined;
-      const generation = this.generation;
-      if (!generation) return;
-      const owner: Owner = this.owner ??= { key: this.scope + "|" + crypto.randomUUID() };
-      this.pending = this.pending.then(async () => {
-        if (this.owner !== owner) return;
-        if (!owner.release) {
-          const release = await acquire(owner.key);
-          if (!release) throw new Error("Recovery lock unavailable");
-          if (this.owner !== owner) return release();
-          owner.release = release;
-        }
-        const meta = { ...this.describe(), generation, time: Date.now(), ...(this.draft && { draft: this.draft }) };
-        const result = await this.engine.request({ type: "recordRecovery", key: owner.key, meta });
-        if (this.owner === owner) this.warn(!result.ok);
-      }).catch(() => { if (this.owner === owner) this.warn(true); });
+      this.record(false);
     }, Math.min(10_000, Math.max(0, this.first + 60_000 - now)));
+  }
+
+  // ダウンロードの完了は確認できない。通常の記録と同じ枠で、保存直後の終了にも備える。
+  async keepDownload() {
+    this.cancel();
+    await this.record(true);
+  }
+
+  private record(downloaded: boolean) {
+    const generation = this.generation;
+    if (!generation) return;
+    const owner: Owner = this.owner ??= { key: this.scope + "|" + crypto.randomUUID() };
+    if (downloaded) owner.downloaded = true;
+    this.pending = this.pending.then(async () => {
+      if (this.owner !== owner) return;
+      if (!owner.release) {
+        const release = await acquire(owner.key);
+        if (!release) throw new Error("Recovery lock unavailable");
+        if (this.owner !== owner) return release();
+        owner.release = release;
+      }
+      const meta = { ...this.describe(), generation, time: Date.now(), ...(this.draft && { draft: this.draft }) };
+      const result = await this.engine.request({ type: "recordRecovery", key: owner.key, meta });
+      // 次の編集を記録した後は、通常の未保存ブックと同様に明示的な破棄を優先する。
+      if (result.ok) owner.downloaded = downloaded;
+      if (this.owner === owner) this.warn(!result.ok);
+    }).catch(() => { if (this.owner === owner) this.warn(true); });
+    return this.pending;
   }
 }

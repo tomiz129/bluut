@@ -5,7 +5,7 @@
 //   テキスト：文字列 / 数値・通貨：数 / 日付：1970-01-01 からの日数 /
 //   日時：1970-01-01 00:00 からのミリ秒（タイムゾーンを持たない「壁の時計」の時刻。Excel と同じ） / 真偽値：1 か 0 / 選択肢：選択肢の ID
 
-import { CURRENCIES, DEFAULT_DATETIME_PATTERN, DEFAULT_TIME_PATTERN, type ColumnFormat, type ColumnMeta, type DatePattern, type DatetimePattern } from "../../shared/schema";
+import { CURRENCIES, DEFAULT_DATETIME_PATTERN, DEFAULT_TIME_PATTERN, type CurrencyCode, type ColumnFormat, type ColumnMeta, type DatePattern, type DatetimePattern } from "../../shared/schema";
 import { textOverLimit, textTooLongMessage } from "../../shared/textLimit";
 import { MAX_EXPONENT, MAX_FRACTION_DIGITS, MAX_INTEGER_DIGITS, MAX_SIGNIFICANT_DIGITS, parseExponent, parseNumber, plainNumber } from "./parseNumber";
 import { msg } from "../../shared/i18n";
@@ -283,11 +283,19 @@ export function numberInRange(v: number): boolean {
   return exponent <= MAX_EXPONENT && exponent >= -MAX_EXPONENT;
 }
 
+/** 値に付いた通貨の記号から通貨を決める（読み込みで、列の通貨と違う記号を見つけるためにも使う） */
+export const SYMBOL_TO_CURRENCY: Record<string, CurrencyCode> = { "¥": "JPY", 円: "JPY", $: "USD", "€": "EUR" };
+
 const CURRENCY_PREFIX = /^(-?)\s*[¥$€]\s*/;
 const YEN_SUFFIX = /\s*円$/;
 
 /** 通貨として読む。記号（¥ $ €）と「円」と桁区切りを除いて数にする */
-export function parseCurrency(input: string, round = false): { value: number; symbol: string | null } | null {
+export function parseCurrency(input: string, round = false, expected?: CurrencyCode) {
+  const result = readCurrency(input, round, expected);
+  return result === "mismatch" ? null : result;
+}
+
+function readCurrency(input: string, round: boolean, expected?: CurrencyCode, internal = false): { value: number; symbol: string | null } | "mismatch" | null {
   let s = input.normalize("NFKC").trim();
   let symbol: string | null = null;
   const prefix = CURRENCY_PREFIX.exec(s);
@@ -296,10 +304,13 @@ export function parseCurrency(input: string, round = false): { value: number; sy
     s = prefix[1] + s.slice(prefix[0].length);
   }
   if (YEN_SUFFIX.test(s)) {
+    if (symbol !== null && SYMBOL_TO_CURRENCY[symbol] !== "JPY") return "mismatch";
     symbol ??= "円";
     s = s.replace(YEN_SUFFIX, "");
   }
-  const value = parseNumberInput(s, { round, currency: true });
+  if (expected && symbol && SYMBOL_TO_CURRENCY[symbol] !== expected) return "mismatch";
+  // 同じ通貨の内部コピーは計算結果の有効数字を保持する。記号なしの入力は通常の桁数制限に従う。
+  const value = parseNumberInput(s, { round, currency: !(internal && symbol && expected) });
   return value === null ? null : { value, symbol };
 }
 
@@ -387,9 +398,14 @@ function quote(input: string): string {
   return s.length > 40 ? `${s.slice(0, 40)}…` : s;
 }
 
+/** テキストでは、空白だけの文字列も値として扱う。 */
+export function isEmptyInput(type: ColumnMeta["type"], input: string): boolean {
+  return input === "" || (type !== "text" && input.trim() === "");
+}
+
 /** 入力された文字列を、列の型の値に直す。空欄は空値（null） */
-export function parseInput(meta: ColumnMeta, input: string, ctx: ParseContext): ParseResult {
-  if (input.trim() === "") return { ok: true, value: null };
+export function parseInput(meta: ColumnMeta, input: string, ctx: ParseContext, copiedCurrency = false): ParseResult {
+  if (isEmptyInput(meta.type, input)) return { ok: true, value: null };
   switch (meta.type) {
     case "text": {
       // 1セル10万字まで（入力・貼り付け・置換のどれもここを通る）
@@ -405,7 +421,8 @@ export function parseInput(meta: ColumnMeta, input: string, ctx: ParseContext): 
       return { ok: false, message: tooManyDigitsMessage(input) ?? msg.check.notNumber(quote(input)) };
     }
     case "currency": {
-      const c = parseCurrency(input);
+      const c = readCurrency(input, false, meta.format.currency, copiedCurrency);
+      if (c === "mismatch") return { ok: false, message: msg.check.currencyMismatch(quote(input), meta.format.currency) };
       if (c !== null) return { ok: true, value: c.value };
       return { ok: false, message: tooManyDigitsMessage(input, true) ?? msg.check.notCurrency(quote(input)) };
     }
@@ -637,6 +654,9 @@ export function isoDatetime(value: number): string {
   return `${y}-${pad2(mo)}-${pad2(d)} ${pad2(h)}:${pad2(m)}:${pad2(s)}${ms === 0 ? "" : `.${pad3(ms)}`}`;
 }
 
+// Intl の丸め結果で負号を省くか判定する。元の値は編集や計算のために保持する。
+const DISPLAY_ZERO = /^-?0(?:\.0+)?$/;
+
 /**
  * 値を表示用の文字列に直す。真偽値は TRUE / FALSE（グリッドはチェックボックスで描く）。
  * autoDecimals：小数の桁数が「自動」の数値の列で、列の中でいちばん長い小数の桁数（Table.autoDecimals。
@@ -654,13 +674,15 @@ export function formatValue(meta: ColumnMeta, raw: CellRaw, autoDecimals?: numbe
         if (exponent) return exponentText(v, meta.format.decimals ?? autoDecimals ?? mantissaDigits(v));
       }
       const f = numberFormat(meta.format.decimals ?? autoDecimals ?? null, meta.format.thousands);
-      return meta.format.percent ? `${f.format(toPercent(raw as number))}%` : f.format(raw as number);
+      const text = f.format(meta.format.percent ? toPercent(v) : v);
+      const body = text.startsWith("-") && DISPLAY_ZERO.test(text) ? text.slice(1) : text;
+      return meta.format.percent ? `${body}%` : body;
     }
     case "currency": {
       const c = CURRENCIES[meta.format.currency];
       const n = raw as number;
       const body = numberFormat(meta.format.decimals ?? c.decimals, true).format(Math.abs(n));
-      return `${n < 0 ? "-" : ""}${c.symbol}${body}`;
+      return `${n < 0 && !DISPLAY_ZERO.test(body) ? "-" : ""}${c.symbol}${body}`;
     }
     case "date":
       return formatDate(raw as number, meta.format);
@@ -707,4 +729,11 @@ export function editText(meta: ColumnMeta, raw: CellRaw): string {
     default:
       return formatValue(meta, raw);
   }
+}
+
+/** 表示で省略した桁を残し、通貨は別の通貨として読み直されないよう記号も付ける。 */
+export function conversionText(meta: ColumnMeta, raw: CellRaw): string {
+  if (meta.type !== "currency") return editText(meta, raw);
+  const n = raw as number;
+  return `${n < 0 ? "-" : ""}${CURRENCIES[meta.format.currency].symbol}${plainNumber(Math.abs(n))}`;
 }

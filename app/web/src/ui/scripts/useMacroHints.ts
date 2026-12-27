@@ -137,8 +137,10 @@ export function useMacroHints(
     return () => {
       clearTimeout(timer);
       clearTimeout(diagnosticTimer);
+      // oxlint-disable-next-line react-hooks/exhaustive-deps -- 破棄時に最新の世代番号を進め、届いていない応答を無効にする。
       generation.current++;
     };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- onFunctions は ScriptsDialog で固定した解析結果の受け取り関数。
   }, [source, tables, limit, manual, disabled, input, overlay, onEntries]);
 
   useEffect(() => { option.current?.scrollIntoView({ block: "nearest" }); }, [menu, index]);

@@ -3,6 +3,12 @@ import { expect, type BrowserContext, type Page } from "@playwright/test";
 
 export const SMALL_CSV = "tests/fixtures/sales-small.csv";
 
+/** 表の名前は親にあり、クリック位置と描画内容は Canvas で検査する。 */
+export function gridCanvas(page: Page, name?: string) {
+  const root = name ? page.getByRole("group", { name }) : page;
+  return root.locator("canvas.grid-canvas");
+}
+
 /** グリッドの寸法（src/grid/theme.ts と合わせる） */
 export const ROW_HEIGHT = 28;
 export const CHECK_HEIGHT = 14;
@@ -119,7 +125,7 @@ export function selection(page: Page) {
 
 /** 自動調整・ズーム・スクロール後のセルの中心を使う。 */
 export async function cellCenter(page: Page, row: number, col: number, _widths?: number[]): Promise<{ x: number; y: number }> {
-  const box = await page.getByRole("grid", { name: "表" }).boundingBox();
+  const box = await gridCanvas(page, "表").boundingBox();
   const cell = await page.evaluate(([r, c]) => window.__bluut!.grid!.cellBox(r!, c!), [row, col]);
   if (!box || !cell) throw new Error(`セルが表示されていません。行 ${row + 1}、列 ${col + 1}`);
   return { x: box.x + cell.x + cell.width / 2, y: box.y + cell.y + cell.height / 2 };
@@ -236,7 +242,7 @@ export const iconName = (page: Page, col: number) => page.evaluate((c) => window
 
 /** 見出しの型のアイコンを押す */
 export async function clickTypeIcon(page: Page, col: number) {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   const icon = (await page.evaluate((c) => window.__bluut!.grid!.typeIconBox(c), col))!;
   await page.mouse.click(box.x + icon.x + icon.width / 2, box.y + icon.y + icon.height / 2);
   const menu = page.getByTestId("type-menu");

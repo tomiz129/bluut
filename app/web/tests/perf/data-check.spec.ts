@@ -1,7 +1,7 @@
 import { recordBrowser } from "./metrics";
 import { trackWorkers } from "./workers";
 import { expect, test } from "@playwright/test";
-import { clickCell, importCsv, openApp, waitForGridDrawn } from "../e2e/helpers";
+import { gridCanvas, clickCell, importCsv, openApp, waitForGridDrawn } from "../e2e/helpers";
 
 test("健康診断の起動から支店列の件数表示まで（100万行×20列）", async ({ page }) => {
   const workerStats = await trackWorkers(page, "duplicateWorker");
@@ -15,7 +15,7 @@ test("健康診断の起動から支店列の件数表示まで（100万行×20�
   const times: number[] = [];
   for (let i = 0; i < 6; i++) {
     // Playwright の要素待ちはポーリング間隔が長いため、結果の描画フレームで測る。
-    const elapsed = await page.getByRole("grid").evaluate((element) => new Promise<number>((resolve) => {
+    const elapsed = await gridCanvas(page).evaluate((element) => new Promise<number>((resolve) => {
       const mac = /Mac|iPhone|iPad/.test(navigator.platform);
       const start = performance.now();
       element.dispatchEvent(new KeyboardEvent("keydown", {

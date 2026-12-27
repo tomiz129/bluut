@@ -19,9 +19,10 @@ import {
 import { TextColumn, type TypedColumn } from "../store/column";
 import { filterFitsType, type Table, type TableColumn } from "../store/table";
 import { editText, isoDate, MS_PER_DAY, parseInput, parseYmdAscii, type ParseContext } from "../types/values";
+import { plainNumber } from "../types/parseNumber";
 import { compileSearch, foldWidth } from "../search/matcher";
 import { BLOCK_ROWS, type MatchRunner } from "../search/find";
-import { TYPE_LABELS } from "../../shared/schema";
+import { TYPE_LABELS, type ColumnMeta } from "../../shared/schema";
 import { msg } from "../../shared/i18n";
 import { edgeSpaceTest, markDuplicates } from "./dataCheck";
 
@@ -52,6 +53,11 @@ export function relativeDays(period: RelativePeriod, now: Date): [number, number
     case "last7": return [today - 6, today + 1];
     case "last30": return [today - 29, today + 1];
   }
+}
+
+/** 同じ文字列を保存・再解析しても、計算結果の桁や % の小数点位置を変えない。 */
+function numericBoundText(meta: ColumnMeta, n: number): string {
+  return meta.type === "number" && meta.format.percent ? plainNumber(n, 2) + "%" : plainNumber(n);
 }
 
 /**
@@ -146,6 +152,12 @@ export function predicateFor(column: TableColumn, condition: FilterCondition, ct
     case "range": {
       const bound = (input: string, label: string): number | null => {
         if (input.trim() === "") return null;
+        // 比較だけならセル入力の桁数制限は不要。元の値を復元できる表記に限り、計算結果の全桁を使う。
+        if (meta.type === "currency" || meta.type === "number") {
+          const percent = meta.type === "number" && meta.format.percent;
+          const n = percent && input.endsWith("%") ? Number(input.slice(0, -1) + "e-2") : Number(input);
+          if (Number.isFinite(n) && input === numericBoundText(meta, n)) return n;
+        }
         const parsed = parseInput(meta, input, ctx);
         if (!parsed.ok || parsed.value === null) {
           throw new FilterError(msg.check.filterBadBound(label, parsed.ok ? "" : parsed.message));
@@ -421,7 +433,10 @@ export function filterValues(table: Table, column: TableColumn): FilterValuesRes
 export function conditionFromCell(table: Table, column: TableColumn, slot: number): FilterCondition {
   const { meta, data } = column;
   if (data.isNull(slot)) return { kind: "empty" };
-  const text = editText(meta, data.get(slot));
+  const raw = data.get(slot);
+  const text = meta.type === "number" || meta.type === "currency"
+    ? numericBoundText(meta, raw as number)
+    : editText(meta, raw);
   // セルからの絞り込みでは日時の時刻まで一致させる。
   if (filterFitsType("range", meta.type)) return { kind: "range", min: text, max: text };
   return { kind: "values", values: [text], empty: false };

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "../fixtures";
-import { HEADER_HEIGHT, ROW_HEIGHT } from "../helpers";
+import { gridCanvas, HEADER_HEIGHT, ROW_HEIGHT } from "../helpers";
 import { closeMacro, macroEditor, runOnBook } from "../interface/macroEditor";
 import { readSampleParam } from "../../../src/ui/files/sample";
 
@@ -72,7 +72,7 @@ test("一度開けば、ネットにつながっていなくても開いて使�
   expect(await page.evaluate(async () => (await document.fonts.load('13px "Noto Sans JP"', "表")).length)).toBe(1);
   // 入力もできる（計算エンジンが動いている）
   // 公開版の起動ではテスト用の API を使わず、初期表示の先頭セルを押す。
-  await page.getByRole("grid", { name: "表" }).click({ position: { x: 80, y: HEADER_HEIGHT + ROW_HEIGHT / 2 } });
+  await gridCanvas(page, "表").click({ position: { x: 80, y: HEADER_HEIGHT + ROW_HEIGHT / 2 } });
   await page.keyboard.type("1.5");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("save-status")).toHaveText("保存していない変更があります");

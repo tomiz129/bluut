@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
+import { gridCanvas, cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, waitForGridDrawn } from "../helpers";
 
 async function openRule(page: Page) {
   const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(1)!);
@@ -67,7 +67,7 @@ async function applyWithViolation(page: Page) {
 test("設定前に件数が更新され、設定後に違反したセルだけを赤く示し、健康診断から絞り込める", async ({ page }) => {
   await applyWithViolation(page);
   await clickCell(page, 0, 0);
-  await expect.poll(() => page.getByRole("grid").evaluate((element) => {
+  await expect.poll(() => gridCanvas(page).evaluate((element) => {
     const canvas = element as HTMLCanvasElement;
     const rect = canvas.getBoundingClientRect();
     return [0, 1].map((row) => {

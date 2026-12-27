@@ -40,6 +40,7 @@ export type CommandInput = {
   /** ブック：保存・開く・元に戻す */
   book: {
     files: BookFiles;
+    listBrowser: () => void;
     chooseImport: () => void;
     workbook: WorkbookInfo;
     ready: boolean;
@@ -120,6 +121,9 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       id: "importFiles", group: G.book, label: C.importFiles, keywords: msg.app.dropTables + " csv tsv txt excel xlsx xlsm xls",
       disabledReason: noBook ?? tableListOps.tableLimitReason, run: book.chooseImport,
     },
+    { id: "browserList", group: G.book, label: msg.browserBooks.list, disabledReason: noBook, run: book.listBrowser },
+    { id: "browserSave", group: G.book, label: fileTarget?.browser ? msg.browserBooks.saveAs : msg.browserBooks.save,
+      disabledReason: noBook ?? nothingToSave, run: () => void files.saveBrowserAs() },
     { id: "open", group: G.book, label: C.open, keywords: C.openKeywords, shortcut: "open", disabledReason: noBook, run: () => void files.chooseToOpen() },
     {
       id: "openSample", group: G.book, label: msg.ribbon.openSample, shortcut: "openSample", disabledReason: noBook,
@@ -159,7 +163,7 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
         setFileMenu("download");
       },
     },
-    { id: "downloadBluut", group: G.book, label: C.downloadBluut, keywords: C.downloadBluutKeywords, disabledReason: noBook ?? nothingToSave, run: () => void saveNow() },
+    { id: "downloadBluut", group: G.book, label: C.downloadBluut, keywords: C.downloadBluutKeywords, disabledReason: noBook ?? nothingToSave, run: () => void (fileTarget?.browser ? saveToFile("bluut") : saveNow()) },
     { id: "downloadXlsx", group: G.book, label: C.downloadXlsx, keywords: C.downloadXlsxKeywords, disabledReason: noBook ?? nothingToSave, run: () => void saveToFile("xlsx") },
     { id: "downloadCsv", group: G.book, label: C.downloadCsv, keywords: C.downloadCsvKeywords, disabledReason: noTable ?? nothingToSave, run: () => void saveToFile("csv") },
     { id: "downloadTsv", group: G.book, label: C.downloadTsv, keywords: C.downloadTsvKeywords, disabledReason: noTable ?? nothingToSave, run: () => void saveToFile("tsv") },
@@ -670,5 +674,6 @@ export function createCommands({ ctx, sorting, rowColumns, filtering, columnOps,
       ? allCommands.map((c) => (blocked.has(c.id) && !c.disabledReason ? { ...c, disabledReason: lockMessage } : c))
       : allCommands;
   // 手元のファイルに保存できるブラウザでは、形式は「名前を付けて保存」で選ぶので、ダウンロードは置かない
-  return FILE_SAVE ? viewCommands.filter((c) => !c.id.startsWith("download")) : viewCommands;
+  return viewCommands.filter(c => !(FILE_SAVE && c.id.startsWith("download")) &&
+    !(globalThis.window?.bluutFiles && (c.id === "browserList" || c.id === "browserSave")));
 }

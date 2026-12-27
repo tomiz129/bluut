@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { HEADER_HEIGHT, SMALL_CSV, activeTable, cellCenter, chooseColumnType, cellText, clickCell, columnText, csv, importCsv, openApp, selection, waitForGridDrawn, headerButton } from "../helpers";
+import { gridCanvas, HEADER_HEIGHT, SMALL_CSV, activeTable, cellCenter, chooseColumnType, cellText, clickCell, columnText, csv, importCsv, openApp, selection, waitForGridDrawn, headerButton } from "../helpers";
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -218,7 +218,7 @@ test("行の追加と削除。何行選んでいても、足すのは1行だけ"
   expect(await selection(page)).toEqual({ anchor: { row: 2, col: 0 }, focus: { row: 2, col: 0 } });
 
   // 行番号を押して2行を選び、削除
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   await page.mouse.click(box.x + 20, box.y + HEADER_HEIGHT + 0 * 28 + 14);
   await page.keyboard.down("Shift");
   await page.mouse.click(box.x + 20, box.y + HEADER_HEIGHT + 1 * 28 + 14);
@@ -230,7 +230,7 @@ test("行の追加と削除。何行選んでいても、足すのは1行だけ"
 });
 
 test("見出しの境目をドラッグして列幅を変える", async ({ page }) => {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   const secondLeft = () => page.evaluate(() => window.__bluut!.grid!.cellBox(0, 1)!.x);
   const before = await secondLeft();
   const edge = box.x + before;
@@ -250,7 +250,7 @@ test("真偽値はチェックボックスで表示し、クリックやスペ�
   await chooseColumnType(page, 1, "真偽値");
   await expect.poll(() => cellText(page, 1, 1)).toBe("FALSE");
   const cell = await page.evaluate(() => window.__bluut!.grid!.cellBox(1, 1)!);
-  await page.getByRole("grid", { name: "表" }).click({ position: { x: cell.x + 10 + 7, y: cell.y + cell.height / 2 } });
+  await gridCanvas(page, "表").click({ position: { x: cell.x + 10 + 7, y: cell.y + cell.height / 2 } });
   await expect.poll(() => cellText(page, 1, 1)).toBe("TRUE");
   await page.keyboard.press("Space");
   await expect.poll(() => cellText(page, 1, 1)).toBe("FALSE");

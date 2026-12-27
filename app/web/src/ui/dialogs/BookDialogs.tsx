@@ -42,7 +42,7 @@ export function UnsavedDialog({
 const MAX_BOOK_NAME = 100;
 
 /** 名前のないブック（新しいブック）をダウンロードする前に、名前を聞く。名前がファイルの名前になる */
-export function BookNameDialog({ onDownload, onCancel }: { onDownload: (name: string) => void; onCancel: () => void }) {
+export function BookNameDialog({ browserTitle, onDownload, onCancel }: { browserTitle?: string | undefined; onDownload: (name: string) => void; onCancel: () => void }) {
   const [name, setName] = useState("");
   const [error, setError] = useState(false);
   const submit = () => {
@@ -54,7 +54,7 @@ export function BookNameDialog({ onDownload, onCancel }: { onDownload: (name: st
   };
   return (
     <Modal
-      title={msg.bookNameDialog.title}
+      title={browserTitle ?? msg.bookNameDialog.title}
       onClose={onCancel}
       footer={
         <>
@@ -62,12 +62,12 @@ export function BookNameDialog({ onDownload, onCancel }: { onDownload: (name: st
             {msg.bookNameDialog.cancel}
           </button>
           <button type="button" className="btn primary" onClick={submit}>
-            {msg.bookNameDialog.download}
+            {browserTitle ? msg.commands.save : msg.bookNameDialog.download}
           </button>
         </>
       }
     >
-      <p>{msg.bookNameDialog.message}</p>
+      <p>{browserTitle ? msg.browserBooks.hint : msg.bookNameDialog.message}</p>
       <form
         className="field"
         onSubmit={(e) => {

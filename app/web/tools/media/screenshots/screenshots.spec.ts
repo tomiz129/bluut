@@ -1,7 +1,7 @@
 // ハンドブックと紹介ページに載せる画面の写真を撮る。画面を変えたら npm run docs:screenshots で撮り直す。
 // 写真は ../../site/images/ に置く。どちらかのページで使う場面だけを撮る。
 import { expect, test, type Page } from "@playwright/test";
-import { cellHidden, chooseFileToOpen, clickCell, openApp, openColumnMenu, ribbonButton, waitForGridDrawn } from "../../../tests/e2e/helpers";
+import { gridCanvas, cellHidden, chooseFileToOpen, clickCell, openApp, openColumnMenu, ribbonButton, waitForGridDrawn } from "../../../tests/e2e/helpers";
 
 const OUT = "../../site/images";
 
@@ -18,7 +18,7 @@ async function open(page: Page, sample: string) {
 
 /** 重複の点だけが出る支店列で、診断の完了を待ってから撮る。 */
 async function waitForMarks(page: Page, branchCol: number) {
-  const grid = page.getByRole("grid");
+  const grid = gridCanvas(page);
   await expect.poll(async () => {
     const rect = await page.evaluate(col => window.__bluut!.grid!.headerScreenRect(col)!, branchCol);
     await page.mouse.move((rect.left + rect.right) / 2, rect.top + 7);
@@ -29,7 +29,7 @@ async function waitForMarks(page: Page, branchCol: number) {
 
 /** 表（グリッド）の左上の範囲だけを撮る */
 async function shootGrid(page: Page, path: string, rows: number, columns: number) {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   const last = (await page.evaluate(({ rows, columns }) => window.__bluut!.grid!.cellBox(rows - 1, columns - 1), { rows, columns }))!;
   const width = last.x + last.width;
   const height = last.y + last.height;

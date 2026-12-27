@@ -1,7 +1,7 @@
 import { useRecovery } from "./files/useRecovery";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 import { RecoveryDialog } from "./dialogs/RecoveryDialog";
-import type { RecoveryDraft, RecoveryMeta } from "../shared/recovery";
+import type { RecoveryMeta } from "../shared/recovery";
 import { type FunctionSignature } from "../shared/functionInfo";
 import { useLeaveGuard } from "./files/useLeaveGuard";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
@@ -13,7 +13,7 @@ import { RibbonDropdown } from "./menus/RibbonDropdown";
 import { SAMPLES, type SampleName } from "./files/sample";
 import { DownloadIcon, TableIcon } from "./components/icons";
 import { CLIPBOARD_CONFIRM_CELLS } from "../shared/protocol";
-import type { EngineRequestBody, BookScripts, MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
+import type { EngineRequestBody, MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
 import type { GridView } from "../grid/GridView";
 import type { FrameInfo, GridActions } from "../grid/gridTypes";
 import { single, type Selection } from "../grid/layout/selection";
@@ -34,6 +34,7 @@ import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
 import { SHORTCUTS, formatShortcut, matchesInsertShortcut, matchesShortcut } from "./commands/shortcuts";
 import { HeaderActions } from "./ribbon/RibbonButtons";
+import { BrowserBooksDialog } from "./dialogs/BrowserBooksDialog";
 import { BookNameDialog, UnsavedDialog } from "./dialogs/BookDialogs";
 import { DownloadMenu } from "./menus/DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./dialogs/HelpDialogs";
@@ -45,6 +46,7 @@ import { useFilterDialogs } from "./dialogs/SavedFilters";
 import { GroupDetailsDialog } from "./dialogs/GroupDetailsDialog";
 import { GroupDialog } from "./dialogs/GroupDialog";
 import { DuplicateDialog } from "./dialogs/DuplicateDialog";
+import { useMacroPanel } from "./scripts/useMacroPanel";
 import type { ScriptActions } from "./scripts/ScriptsDialog";
 import { DataCheckMenu } from "./menus/DataCheckMenu";
 import { AddSnapshotDialog, SnapshotsDialog, snapshotRemoved } from "./dialogs/SnapshotDialogs";
@@ -56,7 +58,7 @@ import { TypeMenu } from "./components/TypeIcon";
 import type { UnsavedChoice } from "./files/bookFiles";
 import { ShowReason } from "./components/ActionButton";
 import { message, nf, switchingMessage, tooLongMessage, transposedMessage } from "./appText";
-import { writeClipboard } from "./writeClipboard";
+import { writeCells } from "./writeClipboard";
 import { createCommands } from "./commands/commandList";
 import { gridMenu, tableMenuItems } from "./menus/menuItems";
 import { createRibbonItems } from "./ribbon/ribbonItems";
@@ -170,6 +172,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   busyRef.current = busy;
   /** 一覧に描かれたらフォーカスを置くテーブル（貼り付けたテーブル）。フレームを待つだけでは、まだ描かれていないことがある */
   const [focusTableItem, setFocusTableItem] = useState<string | null>(null);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 一覧に対象が描画されるまで毎回確認し、フォーカス後に一度だけ要求を消す。
   useEffect(() => {
     if (focusTableItem === null) return;
     const item = document.querySelector<HTMLElement>(`.table-item[data-table-id="${focusTableItem}"]`);
@@ -211,6 +214,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     } else {
       setNotice(msg.app.labeled(name, reason), "blocked");
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- setNotice は固定の通知用コールバック。
   }, []);
   const [loadSeconds, setLoadSeconds] = useState<number | null>(null);
   const importInput = useRef<HTMLInputElement>(null);
@@ -261,16 +265,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [ScriptsDialog, setScriptsDialog] = useState<typeof import("./scripts/ScriptsDialog").ScriptsDialog>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [functionsOpen, setFunctionsOpen] = useState(false);
-  const [macroPanel, setMacroPanel] = useState<{ scripts: BookScripts; offline: boolean; draft?: RecoveryDraft } | null>(null);
-  const [macroMinimized, setMacroMinimized] = useState(false);
-  const [macroBusy, setMacroBusy] = useState(false);
+  const macros = useMacroPanel(workbook.scripts);
+  const { panel: macroPanel, disconnect } = macros;
   const macroBook = useRef(0);
-  useEffect(() => {
-    if (macroPanel && !macroPanel.offline &&
-        JSON.stringify(macroPanel.scripts.macros) !== JSON.stringify(workbook.scripts?.macros ?? [])) {
-      setMacroPanel({ ...macroPanel, offline: true });
-    }
-  }, [workbook.scripts, macroPanel]);
   const checkColumn = useRef<(col: number) => void>(() => {});
   /** 履歴の窓：「履歴に残す」か「履歴」の一覧 */
   const [snapshotDialog, setSnapshotDialog] = useState<"add" | "list" | null>(null);
@@ -281,7 +278,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   /** 名前のないブックをダウンロードする前に、名前を聞いているところ（null は名前を付けずにやめた） */
   const [importAsk, setImportAsk] = useState<{ resolve: (mode: ImportMode | null) => void } | null>(null);
   const [encodingAsk, setEncodingAsk] = useState<EncodingRequest | null>(null);
-  const [nameAsk, setNameAsk] = useState<{ resolve: (name: string | null) => void } | null>(null);
+  const [browserList, setBrowserList] = useState(false);
+  const [nameAsk, setNameAsk] = useState<{ browserTitle: string | undefined; resolve: (name: string | null) => void } | null>(null);
   /** ファイルタブのメニューを開く（ショートカットキーから。リボンのファイルのタブに切り替えてから開く） */
   const [fileMenu, setFileMenu] = useState<"samples" | "download" | null>(null);
   /** 操作を探す画面（コマンドパレット） */
@@ -390,6 +388,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     } catch (e) {
       fail(e);
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- setNotice は固定の通知用コールバック。
   }, [engine, transposed, apply, fail]);
   const undo = useCallback(() => changeHistory("undo"), [changeHistory]);
   const redo = useCallback(() => changeHistory("redo"), [changeHistory]);
@@ -450,9 +449,10 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   }, [activeTable]);
   const {
     files, csvSource, openFileInput, FILE_SAVE, headerTask,
-    fileTarget, downloaded, savingInBackground, saveNow, saveToFile,
+    fileTarget, viewerKey, downloaded, savingInBackground, saveNow, saveToFile,
   } = useBookFiles(status.kind === "ready", () => ({
       saveStatus: () => saveStatusRef.current,
+      keepDownload: (): Promise<void> => recovery.keepDownload(),
       engine: () => engineRef.current,
       inferFileChoices: () => choiceDetectionRef.current.file,
       book: () => bookRef.current,
@@ -486,8 +486,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             onCancel: () => resolve(false),
           }),
         ),
-      askBookName: async () => {
-        const name = await new Promise<string | null>((resolve) => setNameAsk({ resolve }));
+      askBookName: async (browserTitle) => {
+        const name = await new Promise<string | null>((resolve) => setNameAsk({ resolve, browserTitle }));
         setNameAsk(null);
         return name;
       },
@@ -599,7 +599,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       macroBook.current++;
       timing.current = null;
       setLoadSeconds(null);
-      setMacroPanel((panel) => panel && { ...panel, offline: true });
+      disconnect();
       let activate = next.activeTableId ?? undefined;
       keptView.current = null;
       if (restored && next.workbook.tables.some(table => table.id === restored.tableId)) {
@@ -633,7 +633,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (!workbookBlocked() && !typingElsewhere()) grid.current?.focus();
       });
     },
-    [apply, transposed],
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- メニュー、名前、通知、パネルの更新関数は固定。ブック切り替え時の処理だけを保持する。
+    [apply, transposed, disconnect],
   );
   const showBookRef = useRef(showBook);
   showBookRef.current = showBook;
@@ -666,8 +667,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         showBook(result, false, result.meta.view);
         if (editor && result.meta.draft) {
           setScriptsDialog(() => editor.ScriptsDialog);
-          setMacroMinimized(false);
-          setMacroPanel({ scripts: result.workbook.scripts ?? { functions: "", macros: [] }, offline: false, draft: result.meta.draft });
+          macros.open(result.workbook.scripts, result.meta.draft);
         }
         return true;
       } finally { switching.current = false; }
@@ -710,6 +710,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- files は起動時に一度だけ作る。受付の再判定は起動状態と処理中の変化に限る。
   }, [status.kind, busy]);
 
   // 入力欄の外（ボタンなど）にフォーカスがあるときの Ctrl/⌘+Z
@@ -785,6 +786,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- showReason は固定。操作はイベントごとに ref から最新版を取得する。
   }, []);
 
   // ---- グリッドからの操作 ----
@@ -839,12 +841,14 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         // 行と列を入れ替えた表示では、見えているとおりの並びでコピーする
         if (cut && !sameSource()) return;
         const copied = need().request({ type: "copyCells", tableId, range, confirmed });
-        const text = copied.then((r) => (transposed ? transposeTsv(r.text) : r.text));
-        writeClipboard(text)
-          .then(async () => {
+        const data = copied.then(({ text, exact, source }) => transposed
+          ? { text: transposeTsv(text), exact: exact && transposeTsv(exact), source: source && { ...source, transposed } }
+          : { text, exact, source });
+        writeCells(data)
+          .then(async (preserved) => {
             if (cut && blocked()) return;
             let cleared = false;
-            if (cut && sameSource() && !grid.current?.isEditing && !textPanel.current?.hasDraft()) {
+            if (cut && preserved && sameSource() && !grid.current?.isEditing && !textPanel.current?.hasDraft()) {
               const { cutVersion } = await copied;
               const result = await need().request({ type: "clearCells", tableId, range, cutVersion });
               if (!result.skipped) {
@@ -856,13 +860,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           })
           .catch((e: unknown) => setError(msg.app.clipboardWriteFailed(message(e))));
       },
-      pasteCells: async (tableId, row, col, values, onPaste) => {
+      pasteCells: async (tableId, row, col, values, onPaste, source) => {
         if (blocked()) return;
         const cells = values.length * values.reduce((width, line) => Math.max(width, line.length), 0);
         const confirmed = cells > CLIPBOARD_CONFIRM_CELLS;
         if (confirmed && !(await confirmClipboard(msg.commands.paste, cells))) return;
         need()
-          .request({ type: "pasteCells", tableId, row, col, values, confirmed, inferChoices: choiceDetectionRef.current.paste })
+          .request({ type: "pasteCells", tableId, row, col, values, source, confirmed, inferChoices: choiceDetectionRef.current.paste })
           .then((r) => {
             onPaste();
             apply(r.workbook);
@@ -915,6 +919,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         else setTextPanelFocus((n) => n + 1);
       },
     };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- textPanel は固定の ref、メニュー、ズーム、通知の更新関数も固定。
   }, [engine, apply, fail, undo, redo, setPanelOpen, setTextDraft, setTextPanelFocus, askConfirm]);
 
   // ---- 表の操作（ツールバー・列の設定） ----
@@ -1000,6 +1005,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   // 名前の入力中に読み取り専用にしたら、変えずに閉じる
   useEffect(() => {
     if (renamingId !== null && tables.find((t) => t.id === renamingId)?.readOnly) setRenamingId(null);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- setRenamingId は useState の更新関数。
   }, [renamingId, tables]);
 
   // テーブルが消えたり（元に戻すなどで）入れ替わったりしたら、なくなったものを選びから外す
@@ -1032,6 +1038,23 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   const canImportDrop = (event: DragEvent) => draggedFile.current !== null &&
     !cmd("importFiles").disabledReason && event.target instanceof Element && !!event.target.closest(".grid-area");
+
+  // 表・テーブル一覧が処理したドロップはそのままにし、ほかの場所でのファイルへの遷移を防ぐ。
+  useEffect(() => {
+    const rejectFile = (event: globalThis.DragEvent) => {
+      if (event.defaultPrevented || !event.dataTransfer?.types.includes("Files")) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "none";
+      setDragging(null);
+      if (event.type === "drop") setNotice(msg.app.dropOnGrid, "blocked");
+    };
+    window.addEventListener("dragover", rejectFile);
+    window.addEventListener("drop", rejectFile);
+    return () => {
+      window.removeEventListener("dragover", rejectFile);
+      window.removeEventListener("drop", rejectFile);
+    };
+  }, [setNotice]);
 
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
@@ -1074,6 +1097,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const activeReadOnly = activeTable?.readOnly === true;
   useEffect(() => {
     if (activeReadOnly) closeEditingPanels();
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 編集画面を閉じるのはテーブルまたは読み取り専用状態の切り替え時だけ。
   }, [activeId, activeReadOnly]);
   /** 行と列を入れ替えた表示にする・やめる。入れ替えるときは、値を変えるパネルやメニューを閉じる */
   const toggleTranspose = () => {
@@ -1091,7 +1115,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     onApply: async (scripts, expectedMacros) => {
       const result = await engine.request({ type: "setScripts", scripts, ...(expectedMacros && { expectedMacros }) });
       if (!result.ok) throw new Error(result.message);
-      if (expectedMacros) setMacroPanel({ scripts, offline: false });
+      if (expectedMacros) macros.saved(scripts);
       apply(result.workbook);
     },
     onRun: async (target, lines, pause, step, mode, expectedMacros) => {
@@ -1173,7 +1197,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     constantLimitReason,
     fillDown: (tableId, cells) => fillDown.current(tableId, cells),
     startColumnRename: (col) => startColumnRename.current(col),
-    book: { files, chooseImport: () => importInput.current?.click(), workbook, ready, save: shownSave, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo },
+    book: { files, listBrowser: () => setBrowserList(true), chooseImport: () => importInput.current?.click(), workbook, ready, save: shownSave, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo },
     view: {
       activeId,
       showTable,
@@ -1223,9 +1247,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (!(await commitTextPanel()) || switching.current || busyRef.current || bookId !== macroBook.current) return;
         if (mode === "functions") setFunctionsOpen(true);
         else if (macroPanel) {
-          setMacroMinimized(false);
+          macros.restore();
           document.querySelector<HTMLTextAreaElement>(".macro-panel textarea")?.focus();
-        } else setMacroPanel({ scripts: workbook.scripts ?? { functions: "", macros: [] }, offline: false });
+        } else macros.open(workbook.scripts);
       },
       setSnapshotDialog,
       setHelp,
@@ -1236,7 +1260,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const cmd = (id: string): Command => commandById.get(id)!;
   useColumnChecks(ctx, ready && !cmd("dataCheck").disabledReason);
 
-  const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, activeBands, transposed, allHideRepeats });
+  const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, browserTarget: !!fileTarget?.browser, activeBands, transposed, allHideRepeats });
   const saveReason = cmd("save").disabledReason;
   useEffect(() => {
     if (!saveBlocked) return;
@@ -1252,7 +1276,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   return (
     <ShowReason value={showReason}>
-    <div className="app" inert={macroBusy}>
+    <div className="app" inert={macros.busy}>
       <header className="app-header">
         <TopBar
           actions={<HeaderActions items={ribbonItems} />}
@@ -1311,7 +1335,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                   tableName={activeTable?.name ?? null}
                   openNow={fileMenu === "download"}
                   onOpened={() => setFileMenu(null)}
-                  onChoose={(format) => void (format === "bluut" ? saveNow() : saveToFile(format))}
+                  onChoose={(format) => void (format === "bluut" && !fileTarget?.browser ? saveNow() : saveToFile(format))}
                 />
               )
             }
@@ -1346,7 +1370,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
               void files.importFiles(picked);
             }}
           />
-          <FileViewer locale={uiLocale} onOpen={files.open} onDragFile={onDragFile} />
+          <FileViewer current={viewerKey} locale={uiLocale} onOpen={files.open} onDragFile={onDragFile} />
           <TableList
             onImport={files.importFiles}
             tables={tables}
@@ -1587,7 +1611,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       )}
       {importAsk && <ImportModeDialog {...importAsk} />}
       {encodingAsk && <CsvEncodingDialog {...encodingAsk} />}
-      {nameAsk && <BookNameDialog onDownload={(name) => nameAsk.resolve(name)} onCancel={() => nameAsk.resolve(null)} />}
+      {browserList && <BrowserBooksDialog current={fileTarget?.browser?.name} onClose={() => setBrowserList(false)}
+        onOpen={book => { setBrowserList(false); void files.openBrowser(book); }} />}
+      {nameAsk && <BookNameDialog browserTitle={nameAsk.browserTitle} onDownload={(name) => nameAsk.resolve(name)} onCancel={() => nameAsk.resolve(null)} />}
       {splitColumn && activeTable && engine && !lockMessage && (
         <SplitColumnDialog
           key={JSON.stringify([activeTable.id, splitColumn.id])}
@@ -1782,13 +1808,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     {macroPanel && scriptActions && ScriptsDialog && (
       <ScriptsDialog mode="macros" tables={workbook.tables} scripts={macroPanel.scripts} offline={macroPanel.offline}
         initialDraft={macroPanel.draft} onDraft={recovery.changeDraft}
-        {...scriptActions} prepare={prepareMacro} onBusy={setMacroBusy}
+        {...scriptActions} prepare={prepareMacro} onBusy={macros.setBusy}
         windowState={{
-          minimized: macroMinimized,
-          minimize: () => { setMacroMinimized(true); grid.current?.focus(); },
-          restore: () => setMacroMinimized(false),
+          minimized: macros.minimized,
+          minimize: () => { macros.minimize(); grid.current?.focus(); },
+          restore: macros.restore,
         }}
-        onClose={() => { recovery.changeDraft(); setMacroMinimized(false); setMacroPanel(null); grid.current?.focus(); }} />
+        onClose={() => { recovery.changeDraft(); macros.close(); grid.current?.focus(); }} />
     )}
     </ShowReason>
   );

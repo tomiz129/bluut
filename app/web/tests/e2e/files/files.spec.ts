@@ -26,7 +26,7 @@ test("「ダウンロード」で .bluut をダウンロードすると保存済
   // マウスを当てると形式のメニューが出る。Bluut 形式は「保存」と同じ
   const download = await downloadAs(page, "Bluut");
   expect(download.suggestedFilename()).toBe("sales-small.bluut");
-  await expect(page.getByTestId("notice")).toHaveText("「sales-small.bluut」をダウンロードしました。ブラウザのダウンロードの一覧で、保存できたかを確かめてください");
+  await expect(page.getByTestId("notice")).toHaveText("「sales-small.bluut」のダウンロードを開始しました");
   await expect(page.getByTestId("save-status")).toHaveText("保存済み");
   const saved = await download.path();
 

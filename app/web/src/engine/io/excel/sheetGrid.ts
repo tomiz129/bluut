@@ -311,6 +311,7 @@ export type GridTableResult = {
   rounded: ImportRounded[];
   mixedDecimals: string[];
   zoneConversions: ImportRounded[];
+  fractionalYen: ImportRounded[];
   tooLong: ImportRounded[];
   /** 年のない日付（12/5）があるため、テキストのまま読んだ列の名前 */
   yearless?: string[];
@@ -483,9 +484,9 @@ function fill(
   shownColumns: readonly string[],
   options: { id: string; ctx: ParseContext; truncateLongText?: boolean; keepBlankRows?: boolean },
 ): GridTableResult {
-  const sink = new TableImportSink(specs, options.ctx, options.truncateLongText, true);
   const names = columnNames(grid, region);
   const shown = names.map((name) => shownColumns.includes(name));
+  const sink = new TableImportSink(specs, options.ctx, shown, options.truncateLongText, true);
   const width = region.colEnd - region.colStart;
   names.forEach((name, i) => sink.field(i, name, 0, name.length));
   sink.endRow(width, false);

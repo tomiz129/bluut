@@ -1,3 +1,4 @@
+import { describeSelection, shortValue } from "../cellSpeech";
 import { describe, expect, it } from "vitest";
 import type { TableInfo } from "../../shared/protocol";
 import { DEFAULT_FORMAT } from "../../shared/schema";
@@ -66,5 +67,32 @@ describe("fillHandleAt（右下のつまみの場所）", () => {
     const readOnly = stateOf({ readOnly: true });
     choose(readOnly.state, 0, 0, 1, 0);
     expect(fillHandleAt(readOnly.state)).toBeNull();
+  });
+});
+
+describe("選択セルの読み上げ", () => {
+  it("絵文字を含め80文字はそのまま、81文字からは省略を伝える", () => {
+    const value = "あ".repeat(79) + "👩‍💻";
+    expect(shortValue(value)).toBe(value);
+    expect(shortValue(value + "末尾")).toBe(value + "、以下省略");
+  });
+
+  it("更新前の値を読まず、グループ化で隠した値と入力規則違反を伝える", async () => {
+    const { state } = stateOf({ readOnly: true });
+    state.cache.reset(async () => ({
+      columns: [["東京", "東京"]], repeats: [new Uint8Array([0, 1])],
+      violations: [{ col: 0, marks: new Uint8Array([0, 1]) }],
+    }));
+    state.sel = { anchor: { row: 1, col: 0 }, focus: { row: 1, col: 0 } };
+    state.cache.prefetch(0, 2, 2);
+    expect(describeSelection(state).pending).toBe(true);
+    await Promise.resolve();
+    expect(state.cache.isRepeat(1, 0)).toBe(true);
+    expect(describeSelection(state)).toEqual({
+      label: "列1、2行目", description: "東京、入力規則違反、読み取り専用", pending: false,
+    });
+    state.cache.invalidate();
+    expect(state.cache.getCell(1, 0)).toBe("東京");
+    expect(describeSelection(state).pending).toBe(true);
   });
 });

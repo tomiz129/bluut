@@ -16,7 +16,7 @@ import {
   type ParseContext,
 } from "../types/values";
 import { MAX_INTEGER_DIGITS, numberParse, parseExponent, parseNumber } from "../types/parseNumber";
-import { CHOICE_MAX_DISTINCT, isChoiceDistribution, isChoiceLabel, SYMBOL_TO_CURRENCY } from "../types/infer";
+import { CHOICE_MAX_DISTINCT, isChoiceDistribution, isChoiceLabel } from "../types/infer";
 import { defaultColumnName, msg } from "../../shared/i18n";
 
 /** 桁が多いため丸めて読んだ値の数・10万字を超えた値の数（列ごと） */
@@ -72,6 +72,7 @@ const KIND_CHOICE = 4;
 const KIND_TEXT = 5;
 const KIND_DATETIME = 6;
 const KIND_TIME = 7;
+const KIND_PERCENT = 8;
 
 const KINDS = {
   number: KIND_NUMBER,
@@ -96,6 +97,8 @@ export class TableImportSink {
   private readonly failures: ImportFailure[] = [];
   /** 列ごとの、桁が多いため丸めて読んだ値の数 */
   private rounded: number[] = [];
+  /** 値を保持したまま、表示だけを整数に丸める円の金額。 */
+  private fractionalYen: number[] = [];
   private zoneConversions: number[] = [];
   // 空欄は除き、整数は小数部0桁として比較する。列ごとの最初の桁数だけ覚える。
   private readonly decimals: { places: number; mixed: boolean; trailingZero: boolean }[] = [];
@@ -110,6 +113,8 @@ export class TableImportSink {
   constructor(
     private readonly specs: readonly ImportColumnSpec[],
     private readonly ctx: ParseContext,
+    /** 文字列から型を推定した列だけ、推定時と同じ先頭ゼロ・% の規則を適用する。 */
+    private readonly inferred: readonly boolean[],
     private readonly truncateLongText = false,
     /** 指数の形（1e-21）も数として読む。Excel のセルの数を渡すとき（CSV では部品番号などを数に化けさせないよう読まない） */
     private readonly exponent = false,
@@ -165,6 +170,7 @@ export class TableImportSink {
     }
     let value: number | null;
     if (kind === KIND_NUMBER) {
+      const allowLeadingZeros = !this.inferred[col];
       // 桁区切りや符号のない整数は、桁数が上限内なら丸めが発生しない。
       if (e - s <= MAX_INTEGER_DIGITS) {
         let n = 0;
@@ -174,17 +180,24 @@ export class TableImportSink {
           if (digit < 0 || digit > 9) break;
           n = n * 10 + digit;
         }
-        if (i === e) {
+        if (i === e && (e - s === 1 || text.charCodeAt(s) !== 48 || allowLeadingZeros)) {
           this.recordDecimals(col, 0, false);
           return this.numberField(col, n);
         }
       }
-      const n = parseNumber(text, s, e, true, true);
+      const n = parseNumber(text, s, e, allowLeadingZeros, true);
       // 全角数字などは、正規化してから読み直す
       const exp = Number.isNaN(n) && this.exponent ? parseExponent(text.slice(s, e), true) : undefined;
-      value = exp !== undefined ? (Number.isNaN(exp) ? null : exp) : Number.isNaN(n) ? this.slowNumber(text.slice(s, e)) : n;
+      if (exp !== undefined) value = Number.isNaN(exp) ? null : exp;
+      else value = Number.isNaN(n) ? this.slowNumber(text.slice(s, e), allowLeadingZeros ? undefined : "number") : n;
       if (value !== null && exp === undefined) this.recordDecimals(col, numberParse.decimalPlaces, numberParse.trailingZero);
       if (numberParse.rounded) this.rounded[col]!++;
+    } else if (kind === KIND_PERCENT) {
+      value = this.slowNumber(text.slice(s, e), "percent");
+      if (value !== null) {
+        this.recordDecimals(col, numberParse.decimalPlaces, numberParse.trailingZero);
+        if (numberParse.rounded) this.rounded[col]!++;
+      }
     } else if (kind === KIND_DATE) {
       const fast = parseYmdAscii(text, s, e);
       value = fast === undefined ? parseDate(text.slice(s, e), this.ctx) : fast;
@@ -197,12 +210,12 @@ export class TableImportSink {
       const raw = text.slice(s, e);
       switch (kind) {
         case KIND_CURRENCY: {
-          const parsed = parseCurrency(raw, true);
-          // 列の通貨と違う記号の値（円の列の「€20」など）は、型に合わない値にする。数値だけを取り込むと、通貨の違いを見落とすため。
-          // 型に合わない値のある列は、呼ぶ側がテキストの列として読み直して知らせる（「¥」と「円」はどちらも円）
-          const symbolCurrency = parsed?.symbol ? SYMBOL_TO_CURRENCY[parsed.symbol] : undefined;
-          value = parsed === null || (symbolCurrency !== undefined && symbolCurrency !== this.metas[col]!.format.currency) ? null : parsed.value;
-          if (value !== null && numberParse.rounded) this.rounded[col]!++;
+          const { currency, decimals } = this.metas[col]!.format;
+          value = parseCurrency(raw, true, currency)?.value ?? null;
+          if (value !== null) {
+            if (numberParse.rounded) this.rounded[col]!++;
+            if (currency === "JPY" && !decimals && !Number.isInteger(value)) this.fractionalYen[col]!++;
+          }
           break;
         }
         case KIND_TIME:
@@ -253,8 +266,11 @@ export class TableImportSink {
     this.rowCount++;
   }
 
-  /** 読み込んだテーブルと、型に合わなかった値の一覧と、桁が多いため丸めた値の数（列ごと。0 の列は除く） */
-  finish(id: string, name: string): { table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[]; mixedDecimals: string[]; zoneConversions: ImportRounded[] } {
+  /** 読み込んだテーブルと、型の不一致や丸めなどの通知対象（列ごと。0 件の列は除く） */
+  finish(id: string, name: string): {
+    table: Table; failures: ImportFailure[]; rounded: ImportRounded[]; tooLong: ImportRounded[];
+    mixedDecimals: string[]; zoneConversions: ImportRounded[]; fractionalYen: ImportRounded[];
+  } {
     if (!this.headerDone) throw new TableImportError(msg.io.csvEmpty, 0);
     // 種類の割合は後続の行で下がり得るので、最後まで読んでから判定する。
     this.metas.forEach((meta, col) => {
@@ -287,6 +303,7 @@ export class TableImportSink {
     return {
       table, failures: this.failures.filter((f) => f.count > 0), mixedDecimals,
       rounded: counts(this.rounded), tooLong: counts(this.tooLong), zoneConversions: counts(this.zoneConversions),
+      fractionalYen: counts(this.fractionalYen),
     };
   }
 
@@ -307,10 +324,12 @@ export class TableImportSink {
       };
     });
     this.columns = this.metas.map((m) => createColumn(m.type));
-    this.kinds = Uint8Array.from(this.metas, (m) => KINDS[m.type]);
+    // Excel の数値セルは % 書式でも 0.125 のような実値を受け取る。
+    this.kinds = Uint8Array.from(this.metas, (m, i) => this.inferred[i] && m.type === "number" && m.format.percent ? KIND_PERCENT : KINDS[m.type]);
     this.choiceLookup = this.metas.map((m) => (m.type === "choice" ? new Map(m.options.map((o) => [o.label, o.id])) : null));
     this.stagedState = new Uint8Array(n);
     this.rounded = new Array<number>(n).fill(0);
+    this.fractionalYen = new Array<number>(n).fill(0);
     this.zoneConversions = new Array<number>(n).fill(0);
     for (let i = 0; i < n; i++) this.decimals.push({ places: -1, mixed: false, trailingZero: false });
     this.tooLong = new Array<number>(n).fill(0);
@@ -326,16 +345,13 @@ export class TableImportSink {
     if (trailingZero) d.trailingZero = true;
   }
 
-  private slowNumber(raw: string): number | null {
+  private slowNumber(raw: string, inferred: "number" | "percent" | undefined): number | null {
     const s = raw.normalize("NFKC").trim();
-    // 「12.5%」は 0.125（% の列でも、% のない数はそのままの値。CSV はほかのソフトの値なので）
-    if (s.endsWith("%")) {
-      const t = s.slice(0, -1).trimEnd();
-      const p = parseNumber(t, 0, t.length, true, true);
-      return Number.isNaN(p) ? null : fromPercent(p);
-    }
-    const n = parseNumber(s, 0, s.length, true, true);
-    return Number.isNaN(n) ? null : n;
+    const percent = s.endsWith("%");
+    if (inferred !== undefined && (inferred === "percent") !== percent) return null;
+    const body = percent ? s.slice(0, -1).trimEnd() : s;
+    const n = parseNumber(body, 0, body.length, inferred === undefined, true);
+    return Number.isNaN(n) ? null : percent ? fromPercent(n) : n;
   }
 
   /** 自動判定の ID は出現順に 1 から付けている。元のファイルを読み直さず、この列だけを復元する。 */

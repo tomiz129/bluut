@@ -32,5 +32,7 @@ jobs:
         working-directory: app/desktop
       - run: npm ci
         working-directory: app/web
+      - run: npm run lint:hooks
+        working-directory: app/web
       - run: npm run typecheck
         working-directory: app/web

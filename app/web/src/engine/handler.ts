@@ -1,4 +1,6 @@
+import type { CurrencySource } from "../shared/cellClipboard";
 import type { RecoveryMeta, readRecovery, writeRecovery } from "../shared/recovery";
+import { copiedCurrency } from "./operations/clipboard";
 import { checkedScripts } from "./scripts";
 import { writeCsv } from "./io/csv/csvWriter";
 import { setLocale } from "../shared/i18n";
@@ -421,12 +423,12 @@ export function createEngine(options: EngineOptions = {}) {
     () => wb, () => recalculating, options.searchWorkers, options.createRegexRunner,
   );
 
-  async function validateColumns(tableId: string, start: number, end: number, values: (col: number) => Iterable<string>) {
+  async function validateColumns(tableId: string, start: number, end: number, values: (col: number) => Iterable<string>, source?: CurrencySource) {
     const columns = wb.table(tableId).columns;
     for (let col = Math.max(0, start); col < Math.min(end, columns.length); col++) {
       const { meta } = columns[col]!;
       if (!meta.validation) continue;
-      const error = await inputError(meta, values(col), validationRunner);
+      const error = await inputError(meta, values(col), validationRunner, source && (row => copiedCurrency(source, row, col - start)));
       if (error) throw new EditError(error);
     }
   }
@@ -594,8 +596,8 @@ export function createEngine(options: EngineOptions = {}) {
         const width = values.reduce((n, line) => Math.max(n, line.length), 0);
         await validateColumns(tableId, col, col + width, function* (c) {
           for (const line of values) yield line[c - col] ?? "";
-        });
-        const summary = wb.pasteCells(request.tableId, request.row, request.col, request.values, undefined, request.confirmed, request.inferChoices);
+        }, request.source);
+        const summary = wb.pasteCells(request.tableId, request.row, request.col, request.values, undefined, request.confirmed, request.inferChoices, request.source);
         return { ...summary, workbook: wb.info() };
       }
       case "insertNow": {
@@ -656,7 +658,7 @@ export function createEngine(options: EngineOptions = {}) {
           return { ok: false, message: e.message };
         }
       case "copyCells":
-        return { cutVersion, text: wb.copyCells(request.tableId, request.range, request.confirmed) };
+        return { cutVersion, ...wb.clipboardCells(request.tableId, request.range, request.confirmed) };
       case "addRows":
         wb.addRows(request.tableId, request.at, 1);
         return { workbook: wb.info() };

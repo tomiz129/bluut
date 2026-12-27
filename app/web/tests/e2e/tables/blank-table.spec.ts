@@ -3,6 +3,7 @@ import { makeConstant } from "../../../src/engine/store/constant";
 import { meta, testTable } from "../../unit/engine/tableFixtures";
 import { expect, test, type Page } from "../fixtures";
 import {
+  gridCanvas,
   HEADER_HEIGHT,
   ROW_HEIGHT,
   SMALL_CSV,
@@ -66,7 +67,7 @@ test("重複を削除と健康診断は、空の表では使えず、値が 0 �
 });
 
 test("入力用の空行の行番号や空列の列ヘッダーをクリックしても行や列は増えない", async ({ page }) => {
-  const grid = page.getByRole("grid", { name: "表" });
+  const grid = gridCanvas(page, "表");
   for (const position of [rowEnd(1), await columnEnd(page, 1)]) {
     await grid.hover({ position });
     await expect(grid).not.toHaveCSS("cursor", "pointer");
@@ -76,7 +77,7 @@ test("入力用の空行の行番号や空列の列ヘッダーをクリック�
 });
 
 test("未確定の列は自動のアイコンから型を選べる", async ({ page }) => {
-  const grid = page.getByRole("grid", { name: "表" });
+  const grid = gridCanvas(page, "表");
   const position = { x: rowNumberWidth + 14, y: HEADER_HEIGHT - ROW_HEIGHT / 2 };
   await grid.hover({ position });
   await expect(grid).toHaveAttribute("title", /^型：自動/);
@@ -140,7 +141,7 @@ test("数値の列は、小数の桁を列でいちばん長い桁にそろえ�
   // 値そのものは変わらない（編集を始めると元の値）
   await clickCell(page, 0, 0, W);
   await page.keyboard.press("F2");
-  await expect(page.getByRole("textbox", { name: "セルの入力" })).toHaveValue("1");
+  await expect(page.getByRole("textbox", { name: "列1、1行目", exact: true })).toHaveValue("1");
   await page.keyboard.press("Escape");
   // 小数の値を消すと、元の桁に戻る
   await clickCell(page, 2, 0, W);
@@ -339,7 +340,7 @@ test("右クリックのメニューで行や列を足したり消したりす�
   expect((await selection(page)).anchor.row).toBe(1);
 
   // 列ヘッダーの上で：左に列を挿入して、その列を削除
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   const openSecondColumn = async () => {
     const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(1)!);
     await rightClick(page, (rect.left + rect.right) / 2, rect.bottom - 14);
@@ -405,7 +406,7 @@ test("すべての列は消せず、理由と代わりの方法を出す", async
   await page.keyboard.press("Enter");
   // 入力が表に届いてから（届く前に開いたメニューは、表の描き直しで閉じる）
   await expect.poll(() => cellText(page, 0, 0)).toBe("A");
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   await rightClick(page, box.x + 48 + 60, box.y + HEADER_HEIGHT / 2);
   await page.getByRole("menu", { name: "列のメニュー" }).getByRole("menuitem", { name: "列を削除" }).click();
   await expect(page.getByRole("alert")).toContainText(

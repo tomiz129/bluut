@@ -16,6 +16,7 @@ export type ImportNoticePart = {
   yearless?: string[];
   mixedDecimals?: string[];
   zoneConversions?: ImportRounded[];
+  fractionalYen?: ImportRounded[];
   /** 通貨が1つに決まらない記号（¥・$）から、その通貨として読んだ列 */
   assumedCurrency?: AssumedCurrency[];
   /** 通貨のない数が混ざっていたため、通貨を外して数値の列にした列（Excel） */
@@ -41,6 +42,8 @@ export function importNotices(parts: readonly ImportNoticePart[], truncateLongTe
   }
   const decimals = parts.flatMap((p) => (p.mixedDecimals ?? []).map((name) => column(p, name)));
   if (decimals.length) list.push(msg.io.mixedDecimals(decimals.join(msg.io.listSeparator)));
+  const yen = parts.flatMap((p) => (p.fractionalYen ?? []).map((r) => msg.io.cellsIn(column(p, r.columnName), count(r.count))));
+  if (yen.length) list.push(msg.io.fractionalYen(yen.join(msg.io.listSeparator)));
   const converted = parts.flatMap((p) => (p.zoneConversions ?? []).map((r) => msg.io.cellsIn(column(p, r.columnName), count(r.count))));
   if (converted.length) list.push(msg.io.convertedTimeZones(converted.join(msg.io.listSeparator)));
   const yearless = parts.flatMap((p) => (p.yearless ?? []).map((name) => column(p, name)));

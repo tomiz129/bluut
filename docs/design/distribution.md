@@ -36,7 +36,7 @@ Bluut 本体の通信と、利用者がリンクを開いたときの移動を�
 | リボンまたは紹介ページからサンプルを開く場合 | 同じオリジンの `samples/` から指定されたサンプルを取得する |
 | ブックの中身を送る通信 | ない |
 
-ブックは[手元のファイル](workbook.md#ブック)、[自動復旧](file-io.md#自動復旧)の記録は端末の IndexedDB、言語・テーマ・リボンの開閉設定とライブラリに保存した[マクロ](macro.md#コード補完とライブラリ)と[ユーザー定義関数](../../app/web/src/ui/scripts/functionLibrary.ts)は `localStorage`、オフライン起動用のファイルは [Service Worker](#service-worker) のキャッシュに置く。[旧バージョンが保存したデータ](workbook.md#前にブラウザの中に保存したデータ)は自動で削除しない。
+ブックは[手元のファイル](workbook.md#ブック)または[ブラウザ内の IndexedDB](file-io.md#ブラウザに保存)、[自動復旧](file-io.md#自動復旧)の記録は端末の IndexedDB、言語・テーマ・リボンの開閉設定とライブラリに保存した[マクロ](macro.md#コード補完とライブラリ)と[ユーザー定義関数](../../app/web/src/ui/scripts/functionLibrary.ts)は `localStorage`、オフライン起動用のファイルは [Service Worker](#service-worker) のキャッシュに置く。[旧バージョンが保存したデータ](workbook.md#前にブラウザの中に保存したデータ)は自動で削除しない。
 
 - [Service Worker](../../app/web/src/pwa/sw.js) はアプリのファイルを、[サンプルの読み込み処理](../../app/web/src/ui/files/sample.ts) は許可したサンプルを、同じオリジンから GET で取得する
 - 復旧用のデータベースは設置先ごとに分け、同じオリジン上の別の設置先の記録を誤って復旧・削除しない。オフライン起動用のキャッシュにはブックの内容を入れない
@@ -93,7 +93,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 - ZIP は、Node の zlib で自前で書く。エンジンの zip.ts は i18n などを読むので、Node の型を外すだけの実行では使えないため
 - tests/unit/distribution/package.test.ts が、入れるファイルの選び方と、エンジンの ZipReader で読み戻せることを確かめる
 
-### ハンドブックも公開の場所に載せる
+### ハンドブックの配置と配信
 
 [ハンドブック](https://tomy5.github.io/bluut/docs/)は利用者や情報システム担当者に単独で共有できるよう、アプリとは別のパスに置く。
 
@@ -121,18 +121,18 @@ tests/e2e/distribution/subpath.spec.ts が、静的ファイルサーバーで `
 
 Apache License 2.0。一番上に LICENSE と NOTICE を置き、package.json にも書く。
 
-### 選んだ理由
+### Apache License 2.0 の採用理由
 
 配布条件に加えて特許の扱いも明記されているため、Apache License 2.0 を採用する。具体的な条件は [LICENSE](../../LICENSE)、同梱する著作権表示は [NOTICE](../../NOTICE) を参照。
 
-### 配るアプリに入るもの
+### 配布するソフトウェアとフォント
 
 画面に React（MIT）、フォントに Noto Sans JP、Noto Sans Mono、Outfit（OFL 1.1）を使う。コードの解析と型検査には TypeScript 6（Apache-2.0）、マクロの実行には QuickJS とその WebAssembly 用ライブラリ（MIT）を使う。開発用の TypeScript 7 と区別するため、ブラウザ版は `typescript-browser` の名前で導入する。Web 版では TypeScript のコンパイラを単独のファイルにビルドし、各 Worker から同じ URL で読み込む。実行環境は分離し、オフラインで初めてマクロを使う場合に備えて配布ファイルを取り置く。
 
 - ビルドのとき、vite.config.ts の licenses プラグインが package-lock.json から集めて、licenses.txt にする。「Bluut について」の「ライセンス」から、オフラインでも開ける
 - NOTICE に同梱するソフトウェアとフォントの著作権表示をまとめる
 
-### 開発にだけ使うもの
+### 開発時のみ使用するライブラリ
 
 MIT・Apache-2.0・ISC・BSD-3-Clause と、MPL-2.0 の lightningcss。lightningcss は、Vite が CSS の処理に使う。配るものにも、Bluut のコードにも入らない。
 
@@ -225,7 +225,7 @@ manifest は public/manifest.webmanifest。`npm run icons` で、app/web/tools/p
 | アプリ | public/icon.svg | タブ・紹介ページ・ハンドブック。192・512px の PNG は PWA、180px は iPhone のホーム画面 |
 | ファイル | public/file-icon.svg | .bluut のファイル。256・512px の PNG を、file_handlers の icons に書く |
 
-- アプリのアイコンは淡い水色の角丸の正方形に、水色の縦線と濃淡の異なる青い曲線で「B」を描く。角の外側は透明にし、iPhone 用のみ白で塗る。OS・タブ・サイトのアイコンは Original に固定する。SVG の幅が16px以下のときとデスクトップ用の16px画像では、縦線と曲線の間に1pxの隙間を確保した専用の図形を使う
+- アプリのアイコンは青のグラデーションを背景に、水色の「B」に白い「L」を重ねる。角の外側は透明にし、iPhone 用のみ白で塗る。OS・タブ・サイトは Original に固定し、アプリ内では選択したテーマに合わせて配色を変える
 - ファイルは右上を折り返した白い書類に同じロゴを描く。Mac 版ではアプリに `Bluut.icns`、.bluut の書類に画像のハッシュを含む `BluutBook-<ハッシュ>.icns` を使う
 - Mac の Chrome では、ファイルのアイコンは使われない。Chrome が作るアプリの Info.plist に、書類のアイコンの指定がないため。Windows など、使う環境のために残す
 

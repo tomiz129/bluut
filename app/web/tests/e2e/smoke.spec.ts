@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { activeTable, ribbonButton } from "./helpers";
+import { gridCanvas, activeTable, ribbonButton } from "./helpers";
 
 test("空の表（1行1列）が開き、計算エンジンが起動する", async ({ page }) => {
 
@@ -43,7 +43,11 @@ test("リボンはタブ（ファイル／操作／表示／開発／ヘルプ�
   const ribbon = page.getByRole("banner").getByRole("toolbar", { name: "メニュー" });
   const layout: Record<string, Record<string, string[]>> = {
     // Chrome では手元のファイルに保存でき、形式は「名前を付けて保存」で選ぶので、ダウンロードは出ない
-    ファイル: { ブック: ["新規", "開く", "取り込み"], 保存: ["保存", "名前を付けて保存", "履歴"], サンプル: ["サンプルを開く"] },
+    ファイル: {
+      ブック: ["新規", "開く", "ブラウザに保存したブック", "取り込み"],
+      保存: ["保存", "名前を付けて保存", "ブラウザに保存", "履歴"],
+      サンプル: ["サンプルを開く"],
+    },
     操作: {
       検索: ["検索"],
       絞り込み: ["詳細フィルター", "保存した条件"],
@@ -60,7 +64,7 @@ test("リボンはタブ（ファイル／操作／表示／開発／ヘルプ�
     開発: { コード: ["ユーザー定義関数", "マクロ"] },
     ヘルプ: { ヘルプ: ["Bluut について", "関数一覧", "ショートカットキー", "操作を探す", "GitHub", "不具合を報告", "バージョン"] },
   };
-  const gridTop = async () => (await page.getByRole("grid", { name: "表" }).boundingBox())!.y;
+  const gridTop = async () => (await gridCanvas(page, "表").boundingBox())!.y;
   const top = await gridTop();
   for (const [tab, groups] of Object.entries(layout)) {
     await page.getByRole("tab", { name: tab }).click();

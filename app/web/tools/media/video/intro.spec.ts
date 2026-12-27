@@ -5,7 +5,7 @@
 // 撮れた動画は test-results/video/ に置き、tools/media/video/build.ts が頭の待ち時間を切って ../../site/videos/intro-ja.mp4・intro-en.mp4 にする
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { chooseFileToOpen, csv, openApp, waitForGridDrawn } from "../../../tests/e2e/helpers";
+import { gridCanvas, chooseFileToOpen, csv, openApp, waitForGridDrawn } from "../../../tests/e2e/helpers";
 import { ja } from "../../../src/shared/i18n/messages/ja";
 import en from "../../../src/shared/i18n/messages/en";
 import { CREDIT, NARRATION, type NarrationKey } from "./narration";
@@ -151,7 +151,7 @@ test("紹介動画", async ({ page }, info) => {
 
   await addOverlay(page);
   await openApp(page);
-  const grid = page.locator('[role="grid"]');
+  const grid = gridCanvas(page);
   await expect(grid).toBeVisible();
 
   // CSV を開いたときの自動調整をそのまま見せる。撮影用に列幅を変更しない。

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMAT, type ColumnType } from "../../../shared/schema";
 import type { ImportColumnSpec } from "../../../shared/protocol";
 import type { Table } from "../../store/table";
-import { CsvLoadError, detectEncoding, importCsv, previewCsv, tableNameFromFile } from "./csvLoader";
+import { CsvLoadError, detectEncoding, importCsv, previewCsv, READ_BLOCK_BYTES, tableNameFromFile } from "./csvLoader";
 import { PREVIEW_ROWS, uniqueNames } from "../tableImport";
 
 const ctx = { currentYear: 2026 };
@@ -200,6 +200,30 @@ describe("importCsv", () => {
     expect(a!.isNull(table.slot(1))).toBe(false);
     expect(b!.isNull(table.slot(0))).toBe(true);
     expect(c!.isNull(table.slot(1))).toBe(true);
+  });
+
+  it("先頭の空行を読み飛ばし、次の行を見出しにする", async () => {
+    const { table } = await load("\n\na,b\n1,2\n");
+    expect(names(table)).toEqual(["a", "b"]);
+    expect(all(table)).toEqual([["1"], ["2"]]);
+    await expect(load("\r\n\n")).rejects.toThrow(new CsvLoadError("CSVファイルが空です"));
+  });
+
+  it("空行が読み込みブロックをまたいでも、最初の見出しで区切り文字を判定する", async () => {
+    const blob = blobOf("\n".repeat(READ_BLOCK_BYTES - 1) + "\r\na\tb\r\n1\t2");
+    const { columns } = await previewCsv(blob, ctx, "auto");
+    const { table } = await importCsv(blob, columns, { name: "表", id: "t1", ctx, delimiter: "auto" });
+    expect(names(table)).toEqual(["a", "b"]);
+    expect(all(table)).toEqual([["1"], ["2"]]);
+  });
+
+  it("先頭の引用符だけ・区切りだけのレコードは空の見出しとして残す", async () => {
+    const one = await load('\n""\nA');
+    expect(names(one.table)).toEqual(["列1"]);
+    expect(all(one.table)).toEqual([["A"]]);
+    const two = await load("\n,\nA,B");
+    expect(names(two.table)).toEqual(["列1", "列2"]);
+    expect(all(two.table)).toEqual([["A"], ["B"]]);
   });
 
   it("空行は読み飛ばし、引用符だけの行は空値の行として残す", async () => {

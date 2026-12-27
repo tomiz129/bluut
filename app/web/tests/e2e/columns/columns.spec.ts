@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "../fixtures";
-import { ROW_HEIGHT, SMALL_CSV, addColumnAndOpenSettings, cellText, chooseColumnType, clickTypeIcon, expectColumnName, iconName, clickCell, csv, importCsv, openApp, openColumnMenu, openFileSettings, openSaved, saveBook, waitForGridDrawn, activeTable, headerButton } from "../helpers";
+import { gridCanvas, ROW_HEIGHT, SMALL_CSV, addColumnAndOpenSettings, cellText, chooseColumnType, clickTypeIcon, expectColumnName, iconName, clickCell, csv, importCsv, openApp, openColumnMenu, openFileSettings, openSaved, saveBook, waitForGridDrawn, activeTable, headerButton } from "../helpers";
 
 const headerRect = (page: Page, col: number) => page.evaluate((c) => window.__bluut!.grid!.headerScreenRect(c)!, col);
 
@@ -150,7 +150,7 @@ test("見出しの列名の入力欄で Tab・Shift+Tab を押すと、名前を
   await expectColumnSelection(6);
 
   // 左端で Shift+Tab を押すと閉じる（足した列へ移ったときに右へスクロールしているので、左端へ戻してから）
-  await page.getByRole("grid", { name: "表" }).press("Home");
+  await gridCanvas(page, "表").press("Home");
   await expect(selectionSize).toBeHidden();
   await expect(tableSize).toBeVisible();
   await expect(tableSize).toHaveText("5行 × 6列");
@@ -161,7 +161,7 @@ test("見出しの列名の入力欄で Tab・Shift+Tab を押すと、名前を
 });
 
 test("エラーは下の欄に出し、表をずらさない。「×」で閉じる", async ({ page }) => {
-  const gridBox = async () => (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const gridBox = async () => (await gridCanvas(page, "表").boundingBox())!;
   const before = await gridBox();
   await clickHeader(page, 1, "double");
   await page.keyboard.press("ControlOrMeta+a");
@@ -454,7 +454,7 @@ test("固定した列が画面に入りきらないときは、入りきる列�
   // 右端の空欄とスクロールバーの分を確保すると、2列まで固定できる広さにする
   await expect(panel).toBeVisible();
   const third = await headerRect(page, 2);
-  const canvas = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const canvas = (await gridCanvas(page, "表").boundingBox())!;
   const shrink = canvas.x + canvas.width - (third.left + third.right) / 2 - 120;
   await page.setViewportSize({ width: 1300 - Math.round(shrink), height: 620 });
   await page.keyboard.press("ControlOrMeta+Alt+Digit8");
@@ -667,7 +667,7 @@ test("選択肢のラベルは上下の罫線から同じだけ離れる", async
   await expect(page.getByRole("button", { name: /^「東京」の色：/ })).toBeVisible();
   await clickCell(page, 0, 0);
   await waitForGridDrawn(page);
-  const gaps = await page.getByRole("grid").evaluate(element => {
+  const gaps = await gridCanvas(page).evaluate(element => {
     const canvas = element as HTMLCanvasElement;
     const ctx = canvas.getContext("2d")!;
     const scale = canvas.width / canvas.getBoundingClientRect().width;

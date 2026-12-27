@@ -9,6 +9,7 @@ import { type FunctionSignature } from "../../shared/functionInfo";
 import type { ColumnMeta } from "../../shared/schema";
 import type { ConstantHint, TableHint } from "../../shared/formula/formulaComplete";
 import { FORMULA_START } from "../../shared/formula/formulaMessages";
+import { pastedCells, type CellPaste } from "../../shared/cellClipboard";
 import { msg } from "../../shared/i18n";
 import { ChoiceList } from "./ChoiceList";
 import { FormulaAssist } from "./FormulaAssist";
@@ -19,6 +20,7 @@ export type CommitResult = { ok: true; addedColumn?: boolean } | { ok: false; me
 export type AfterCommit = "down" | "up" | "right" | "left" | "none";
 
 export interface EditorHost {
+  editStatus(message: string): void;
   /** 選択中のセルの位置（入れ物の中の座標）。見えていなければ null */
   activeRect(): Rect | null;
   singleCell(): boolean;
@@ -43,7 +45,7 @@ export interface EditorHost {
   idleKey(event: KeyboardEvent): boolean;
   /** 右のパネルで続けて編集する（改行を含む値のセルと、入力中の Alt+Enter・Ctrl+Enter）。draft が null ならセルの今の値 */
   editInTextPanel(draft: { text: string; caret: number } | null): void;
-  paste(text: string): void;
+  paste(text: CellPaste): void;
   /** 読み取りのみか（行と列を入れ替えた表示）。そのあいだは入力を始めない */
   readOnly(): boolean;
   /** 選択中のセルが計算列か。そのときは数式（「=」から）だけを直せる */
@@ -147,7 +149,7 @@ export class CellEditor {
 
   /** 読み上げの名前などの言葉を、今の画面の言語で入れ直す（作ったときと、言語を変えたとき） */
   applyLabels(): void {
-    this.textarea.setAttribute("aria-label", msg.cellEditor.input);
+    if (!this.textarea.hasAttribute("aria-label")) this.textarea.setAttribute("aria-label", msg.cellEditor.input);
     this.choiceButton.setAttribute("aria-label", msg.cellEditor.choices);
     this.choiceButton.title = msg.cellEditor.choices;
     this.choices.applyLabels();
@@ -261,6 +263,7 @@ export class CellEditor {
     if (!meta) return;
     this.host.revealActive();
     this.editing = true;
+    this.host.editStatus(msg.gridSpeech.editing);
     this.editId++;
     this.browsing = browse;
     this.choiceButton.hidden = true;
@@ -296,6 +299,7 @@ export class CellEditor {
 
   /** 入力をやめる（確定しない） */
   cancel(): void {
+    if (this.editing) this.host.editStatus("");
     this.editing = false;
     this.initialText = "";
     this.loading = null;
@@ -323,7 +327,10 @@ export class CellEditor {
     }
     text ??= this.textarea.value;
     if (!this.editing) return true;
-    if (this.browsing) {
+    // F2 で確認しただけの通貨は、計算結果を手入力の小数桁数で再検査しない。
+    const unchanged = !this.busy && this.initialText !== "" && text === this.initialText &&
+      this.host.activeColumn()?.type === "currency" && !this.host.formulaColumn();
+    if (this.browsing || unchanged) {
       this.cancel();
       this.host.afterCommit(move);
       return true;
@@ -374,6 +381,7 @@ export class CellEditor {
     const pending = carried ? queue.map((q) => ({ move: q.move, end: q.end - text.length })) : [];
     this.cancel();
     this.host.afterCommit(move, result.addedColumn);
+    this.host.editStatus(msg.gridSpeech.committed);
     return this.replay(rest, pending);
   }
 
@@ -409,6 +417,8 @@ export class CellEditor {
   // ---- 内部 ----
 
   private showError(message: string, addable: string | null): void {
+    // 理由は role="alert" から伝え、保留中の編集開始の通知を止める。
+    this.host.editStatus("");
     const tip = this.errorTip;
     tip.replaceChildren();
     const text = document.createElement("span");
@@ -484,6 +494,7 @@ export class CellEditor {
       case "Escape":
         e.preventDefault();
         this.cancel();
+        this.host.editStatus(msg.gridSpeech.cancelled);
         return;
       case "Enter": {
         if (e.altKey || e.ctrlKey) {
@@ -548,7 +559,7 @@ export class CellEditor {
   private readonly onPaste = (e: ClipboardEvent): void => {
     if (this.editing) return; // 入力中はふつうに文字として貼る
     e.preventDefault();
-    const text = e.clipboardData?.getData("text/plain") ?? "";
+    const text = e.clipboardData ? pastedCells(e.clipboardData.getData("text/plain"), e.clipboardData.getData("text/html")) : "";
     if (text !== "") this.host.paste(text);
   };
 

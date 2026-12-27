@@ -41,7 +41,7 @@
 
 [対応言語](../../app/web/src/shared/i18n/index.ts)は日本語・英語・中国語（簡体字）・フランス語・ドイツ語・イタリア語・韓国語・スペイン語の8言語。ハンドブックは日本語だけ。表示言語は[ブラウザの設定として保存する](../../app/web/src/ui/preferences/localeChoice.ts)。
 
-### 文言の表
+### 翻訳メッセージの管理
 
 マクロの診断や補完、絞り込みを含む表示文言は [言語ごとの辞書](../../app/web/src/shared/i18n/messages) に置く。[`ja.ts`](../../app/web/src/shared/i18n/messages/ja.ts) を基準に、ほかの言語は `satisfies Messages` で同じキーを持つ。UI や Worker 内に言語別の表を増やさない。[未使用キーの検査](../../app/web/tests/unit/architecture/message-usage.test.ts)は分割代入も調べる。
 
@@ -76,7 +76,7 @@ app/web/src/ui/preferences/localeChoice.ts が、次の順で決め、文言を�
 
 言語の変更は Worker に `{ type: "setLocale", locale }` で伝え、ブラウザに保存する。ブックには入れない。`<html lang>` には選択した言語のコードを設定する。中国語は `zh-Hans` を使う。Canvas の表と入力欄の読み上げの名前は、GridView.applyLabels() で入れ直して描き直す。
 
-### 変えないもの
+### 表示言語に依存しない並び順・書式・入力の解釈
 
 並べ替えの順・数の見せ方・日付の形は、言語によらない。同じファイルは、だれが開いても同じ並び・同じ見た目にするため。並べ替えは日本語の並び、数は ja-JP、日付は ISO。
 
@@ -86,7 +86,7 @@ app/web/src/ui/preferences/localeChoice.ts が、次の順で決め、文言を�
 
 英語では、グループ化を「Group」、集計行を Excel のテーブルと同じ「Total row」と表記する。語尾や「表」「テーブル」などの表記は文脈に合わせ、操作や結果を誤解させる箇所を優先して修正する。
 
-### 言語によらない見分け方
+### メニュー項目とショートカットの識別
 
 - 読み取り専用で許可する右クリックメニューの項目は、現在の言語の文言から許可リストを作り、各項目のラベルと照合する
 - 検索バーで使えるショートカットは、操作の id で決める

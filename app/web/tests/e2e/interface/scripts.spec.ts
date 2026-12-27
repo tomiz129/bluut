@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { gridCanvas, cellText, clickCell, csv, importCsv, openApp, openSaved, ribbonButton, saveBook, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { closeMacro, macroEditor, runOnBook } from "./macroEditor";
 
 const tax = `function TAX(amount: number): number {
@@ -509,7 +509,7 @@ test("金額を書き換えた後のブレークポイントで中止すると�
 });
 
 test("最小化中は表を全幅で編集でき、実行キーは復元後だけ最新の値に対して働く", async ({ page, context }) => {
-  const grid = page.getByRole("grid");
+  const grid = gridCanvas(page);
   const width = (await grid.boundingBox())!.width;
   const dialog = await macroEditor(page);
   await dialog.getByTestId("macro-name").fill("金額を倍にする");
@@ -538,7 +538,7 @@ test("最小化中は表を全幅で編集でき、実行キーは復元後だ�
 });
 
 test("開発タブから開いたエディターは表の幅を変えず、移動・最大化・復元・画面幅の変更に対応する", async ({ page }) => {
-  const grid = page.getByRole("grid");
+  const grid = gridCanvas(page);
   const width = (await grid.boundingBox())!.width;
   await page.getByRole("tab", { name: "操作", exact: true }).click();
   await expect(page.getByRole("banner").getByRole("button", { name: /マクロ|ユーザー定義関数/ })).toHaveCount(0);

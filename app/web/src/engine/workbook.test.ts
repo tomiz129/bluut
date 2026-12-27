@@ -168,8 +168,8 @@ describe("貼り付け", () => {
   it("同じ文字が続いても列ごとに解釈し、無効な値は件数と最初の位置を返す", () => {
     const before = cells(wb);
     const result = wb.pasteCells("t1", 0, 0, [["100", "100", "完了"], ["100", "未定", "完了"], ["100", "未定"]]);
-    expect(result).toMatchObject({ applied: 7, rejected: 2, firstError: "2行目の「金額」：金額として読めません：「未定」" });
-    const after = [["100", "100", "100"], ["¥100", "¥200", ""], ["完了", "完了", ""]];
+    expect(result).toMatchObject({ applied: 6, rejected: 2, firstError: "2行目の「金額」：金額として読めません：「未定」" });
+    const after = [["100", "100", "100"], ["¥100", "¥200", ""], ["完了", "完了", "完了"]];
     expect(cells(wb)).toEqual(after);
     wb.undo();
     expect(cells(wb)).toEqual(before);
@@ -183,7 +183,7 @@ describe("貼り付け", () => {
       ["いちご", "高い", "未着手"],
     ]);
     expect(r).toEqual({
-      applied: 7,
+      applied: 6,
       rejected: 1,
       firstError: "4行目の「金額」：金額として読めません：「高い」",
       tooLong: 0,
@@ -848,9 +848,18 @@ describe("空のテーブルと、一番下・右端の空の行・列", () => {
   it("空の行・列に何も入れなければ、何も変えない", () => {
     const id = wb.createTable();
     const undo = wb.info().undoLabel;
-    expect(wb.setCell(id, 1, null, "  ")).toEqual({ col: -1, typeNotice: null });
+    expect(wb.setCell(id, 1, null, "")).toEqual({ col: -1, typeNotice: null });
     expect(wb.tableInfo(id).rowCount).toBe(1);
     expect(wb.info().undoLabel).toBe(undo);
+  });
+
+  it("新しい行と列に入力した空白は元に戻してやり直せる", () => {
+    const id = wb.createTable();
+    wb.setCell(id, 1, null, "  ");
+    wb.undo();
+    expect(wb.tableInfo(id).rowCount).toBe(1);
+    wb.redo();
+    expect(wb.table(id).readRows(1, 1)[1]).toEqual(["  "]);
   });
 
   it("入力が型に合わなければ、足した行も残さない", () => {

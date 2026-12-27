@@ -59,6 +59,7 @@ export function HeaderMenu<T extends { id: string; name: string }>({
     };
     document.addEventListener("pointerdown", onPointerDown, true);
     return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 開いている間だけ監視する。onDone はグリッドの ref にフォーカスを戻す。
   }, [open]);
 
   const choose = (item: T) => {

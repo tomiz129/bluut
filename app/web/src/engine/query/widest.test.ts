@@ -3,7 +3,7 @@ import { DEFAULT_FORMAT, type ColumnFormat, type ColumnMeta, type ColumnType } f
 import { createColumn } from "../store/column";
 import { Table } from "../store/table";
 import type { CellRaw } from "../types/values";
-import { WIDEST_COUNT, roughWidth, widestTexts } from "./widest";
+import { EditedWidths, WIDEST_COUNT, roughWidth, widestTexts } from "./widest";
 
 function tableOf(type: ColumnType, values: (CellRaw | null)[], format: Partial<ColumnFormat> = {}, options: ColumnMeta["options"] = []): Table {
   const t = new Table("t", "表");
@@ -99,4 +99,23 @@ describe("widestTexts", () => {
     expect(widest("date", [0])).toEqual(["1970-01-01"]);
     expect(widest("boolean", [1, 0])).toEqual([]);
   });
+});
+
+it("表示形式だけの変更と取り消しでも列幅を測り直し、手動幅は保つ", () => {
+  const table = tableOf("number", [1234567], { thousands: false });
+  const column = table.columns[0]!;
+  const original = column.meta.format;
+  const widths = new EditedWidths();
+  const track = () => widths.track(table, table.info());
+  expect(track()).toEqual([]);
+  column.meta.format = { ...original, thousands: true };
+  const info = table.info();
+  expect(widths.track(table, info)).toEqual([{ index: 0, texts: ["1,234,567"] }]);
+  expect(widths.accept(table, info.revision)).toBe(true);
+  expect(track()).toEqual([]);
+  column.meta.format = original;
+  expect(track()).toEqual([{ index: 0, texts: ["1234567"] }]);
+  widths.setManual(table, column.meta.id, true);
+  column.meta.format = { ...original, thousands: true };
+  expect(track()).toEqual([]);
 });

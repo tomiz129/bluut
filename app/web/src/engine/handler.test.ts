@@ -1,3 +1,4 @@
+import { parseClipboard } from "../shared/tsv";
 import { Workbook } from "./workbook";
 import { vi, afterEach, describe, expect, it } from "vitest";
 import { createEngine, type EngineOptions } from "./handler";
@@ -498,6 +499,23 @@ describe("createEngine", () => {
     }
     const { columns } = await send({ type: "getRows", tableId, start: 999, count: 2 });
     expect(columns).toEqual(last.map((value) => ["支店20", value]));
+  });
+
+  it.each(["openCsv", "pasteTable"] as const)("%s：推定範囲外の先頭ゼロやパーセント記号の混在は原文を残し、列ごとに件数を知らせる", async (type) => {
+    const { send } = setup();
+    await send({ type: "open" });
+    const rows = Array.from({ length: 1200 }, (_, i) => `${1000 + i},10,10%,0.5`);
+    const text = ["番号,数量,割合,小数", ...rows, "0120,12.5%,5,0", "007,1,20%,0.25", "００７,１,２０％,０.５"].join("\n");
+    const result = type === "openCsv" ? await send({ type, file: csv(text), fileName: "一覧.csv" })
+      : await send({ type, html: "", text: text.replaceAll(",", "\t"), afterTableId: null });
+    if (!result.ok) throw new Error(result.message);
+    const tableId = "tableId" in result ? result.tableId : result.activeTableId!;
+    const table = result.workbook.tables.find(t => t.id === tableId)!;
+    expect(table.columns.map(c => c.type)).toEqual(["text", "text", "text", "number"]);
+    for (const expected of ["3件ある「番号」", "1件ある「数量」", "1件ある「割合」"]) expect(result.notice).toContain(expected);
+    expect(await send({ type: "getRows", tableId, start: 1200, count: 3 })).toEqual({
+      start: 1200, columns: [["0120", "007", "００７"], ["12.5%", "1", "１"], ["5", "20%", "２０％"], ["0.00", "0.25", "0.50"]],
+    });
   });
 
   it("推測した型に合わない値が後ろの行にあれば、値を消さないようテキストの列にして知らせる", async () => {
@@ -2179,4 +2197,69 @@ describe("空欄を上の値で埋める", () => {
     expect(await raw({ type: "fillBlanks", tableId, range })).toMatchObject({ kind: "error" });
     expect(await rows()).toEqual(before);
   });
+});
+
+it.each([" ", "　", "\t", "\n", "　文字 ", "0120", "👩‍💻"])("テキスト %j を読み込み、移動・入力・保存しても値を保つ", async input => {
+  const { send, engine } = setup();
+  const { tableId } = await importSales(send, `文字,番号\n"${input}",1\n元,2\n`);
+  const range = { rowStart: 0, rowEnd: 1, colStart: 0, colEnd: 1 };
+  const copy = await send({ type: "copyCells", tableId, range });
+  await send({ type: "clearCells", tableId, range, cutVersion: copy.cutVersion });
+  await send({ type: "pasteCells", tableId, row: 1, col: 0, values: parseClipboard(copy.text) });
+  await send({ type: "setCell", tableId, row: 2, columnId: "c1", input });
+  const file = await send({ type: "fileContent", format: "bluut" });
+  if (!file.ok) throw new Error(file.message);
+  const opened = await send({ type: "openFile", file: file.file, fileName: file.fileName });
+  if (!opened.ok) throw new Error(opened.message);
+  const t = engine.workbook.table(opened.activeTableId!);
+  expect(Array.from({ length: t.rowCount }, (_, i) => t.columns[0]!.data.value(t.viewSlot(i)))).toEqual([null, input, input]);
+});
+
+it("短い行は既存の値を残し、末尾のタブは明示的な消去とする", async () => {
+  const { send } = setup();
+  const { tableId } = await importSales(send, "地名,金額\n東京,100\n大阪,200\n奈良,300\n神戸,400\n");
+  const values = parseClipboard("横浜\t500\n京都\n福岡\t\n札幌\t500");
+  const rows = async () => (await send({ type: "getRows", tableId, start: 0, count: 4 })).columns[1];
+  const result = await send({ type: "pasteCells", tableId, row: 0, col: 0, values });
+  expect(await rows()).toEqual(["500", "200", "", "500"]);
+  expect(result.applied).toBe(7);
+  await send({ type: "undo" });
+  expect(await rows()).toEqual(["100", "200", "300", "400"]);
+  await send({ type: "redo" });
+  expect(await rows()).toEqual(["500", "200", "", "500"]);
+});
+
+it("計算した通貨は同じ通貨の内部貼り付けだけ精度を保持し、入力規則と保存にも反映する", async () => {
+  const { send, engine } = setup();
+  const { tableId } = await importSales(send, "金額,転記,別通貨\n¥100,¥500,$20\n");
+  const added = await send({ type: "addColumns", tableId, at: 3 });
+  await send({ type: "setFormula", tableId, columnId: added.columnIds[0]!, formula: "[金額]/3" });
+  const range = { rowStart: 0, rowEnd: 1, colStart: 3, colEnd: 4 };
+  const copy = await send({ type: "copyCells", tableId, range });
+  expect(copy.text).toBe("¥33");
+  expect(copy.exact).toBe("¥33.3333333333333");
+  const paste = { type: "pasteCells" as const, tableId, row: 0, col: 1, values: [[copy.exact!]] };
+  expect((await send(paste)).rejected).toBe(1);
+  const internal = { ...paste, source: copy.source };
+  expect((await send({ ...internal, col: 2 })).rejected).toBe(1);
+  const limit = (max: number) => send({ type: "updateColumn", tableId, columnId: "c2", changes: { validation: { kind: "number", max } } });
+  await limit(33);
+  await expect(send(internal)).rejects.toThrow();
+  await limit(34);
+  expect((await send(internal)).applied).toBe(1);
+  const file = await send({ type: "fileContent", format: "bluut" });
+  if (!file.ok) throw new Error(file.message);
+  const opened = await send({ type: "openFile", file: file.file, fileName: file.fileName });
+  if (!opened.ok) throw new Error(opened.message);
+  expect(engine.workbook.table(opened.activeTableId!).columns[1]!.data.value(0)).toBe(33.3333333333333);
+});
+
+it("転置したコピーは同じ文字が続いても通貨列の行だけ元の精度で受け付ける", async () => {
+  const { send, engine } = setup();
+  const { tableId } = await importSales(send, "金額\n¥100\n¥200\n");
+  const values = [["¥33.3333333333333"], ["¥33.3333333333333"]];
+  const source = { columns: [true, false], transposed: true };
+  const result = await send({ type: "pasteCells", tableId, row: 0, col: 0, values, source });
+  expect(result).toMatchObject({ applied: 1, rejected: 1 });
+  expect(engine.workbook.table(tableId).columns[0]!.data.value(1)).toBe(200);
 });

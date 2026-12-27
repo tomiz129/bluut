@@ -22,7 +22,7 @@ const targets: { file: string; size: number; source: string }[] = [
 const browser = await chromium.launch();
 const page = await browser.newPage();
 async function render(source: string, size: number, background = "transparent"): Promise<Buffer> {
-  // SVG のメディアクエリが 16px 用の絵を選べるよう、画面も画像と同じ大きさにする。
+  // 画面も画像と同じ大きさにする。
   await page.setViewportSize({ width: size, height: size });
   const sized = source.replace("<svg ", `<svg width="${size}" height="${size}" `);
   await page.setContent(`<html><body style="margin:0;background:${background}">${sized}</body></html>`);
@@ -36,7 +36,7 @@ for (const { file, size, source } of targets) {
   process.stdout.write(`${file}（${size}px）\n`);
 }
 
-// 512px から縮小すると 16px で隙間がつぶれる。Mac と Windows の両方で専用の絵を使う。
+// Mac と Windows の両方で、SVG から直接描画した同じ 16px 画像を使う。
 // ICO は 6 バイトのヘッダー、画像ごとに 16 バイトの目次、各サイズの PNG を順に並べる。
 const sizes = [16, 24, 32, 48, 64, 128, 256];
 const directory = Buffer.alloc(6 + 16 * sizes.length);
