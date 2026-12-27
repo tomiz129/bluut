@@ -1,25 +1,25 @@
 import { DARK_COLORS, LIGHT_COLORS, type GridColors } from "../../grid/theme";
 import type { ColorScheme } from "./colorScheme";
 
-// アイコンは背景・L・Bの順。名前は言語を切り替えても共通。
+// アイコンは背景・しおり・上の帳簿・下の帳簿の順。名前は言語を切り替えても共通。
 export const palettes = [
   { id: "original", name: "Original", icon: null,
     light: "#1247CE", dark: "#ACD7FF", lightBar: "#C8DAF2", darkBar: "#526B8C", ink: "#10378C" },
-  { id: "midnight", name: "Midnight", icon: ["#101F42", "#50DCCB", "#F4FCFF"],
+  { id: "midnight", name: "Midnight", icon: ["#101F42", "#50DCCB", "#F4FCFF", "#629FFF"],
     light: "#244E94", dark: "#BCD5F6", lightBar: "#B9CCE8", darkBar: "#525F76", ink: "#0F213D" },
-  { id: "cobalt", name: "Cobalt", icon: ["#2549DC", "#91F5DE", "#FFFFFF"],
+  { id: "cobalt", name: "Cobalt", icon: ["#2549DC", "#91F5DE", "#FFFFFF", "#BCD4FF"],
     light: "#2549DC", dark: "#BDCEFF", lightBar: "#B2BEF2", darkBar: "#586599", ink: "#152461" },
-  { id: "glacier", name: "Glacier", icon: ["#E1F4FA", "#009D94", "#103359"],
+  { id: "glacier", name: "Glacier", icon: ["#E1F4FA", "#009D94", "#103359", "#2567BE"],
     light: "#036A91", dark: "#A2E5F1", lightBar: "#B5E2EE", darkBar: "#496E79", ink: "#0D3241" },
-  { id: "iris", name: "Iris", icon: ["#29204C", "#C69AFF", "#FFFAFF"],
+  { id: "iris", name: "Iris", icon: ["#29204C", "#C69AFF", "#FFFAFF", "#81DAFF"],
     light: "#6941B2", dark: "#DFC7FF", lightBar: "#D4C6F2", darkBar: "#705F89", ink: "#2B1D46" },
-  { id: "apricot", name: "Apricot", icon: ["#441F37", "#FF957E", "#FFF3DC"],
+  { id: "apricot", name: "Apricot", icon: ["#441F37", "#FF957E", "#FFF3DC", "#FFCA68"],
     light: "#A54131", dark: "#FFCABE", lightBar: "#F2C7B1", darkBar: "#855F66", ink: "#441F37" },
-  { id: "forest", name: "Forest", icon: ["#103E32", "#C7EF72", "#FFFFEB"],
+  { id: "forest", name: "Forest", icon: ["#103E32", "#C7EF72", "#FFFFEB", "#64D6AA"],
     light: "#266237", dark: "#CCEBAF", lightBar: "#C9E0B1", darkBar: "#52705E", ink: "#103326" },
-  { id: "porcelain", name: "Porcelain", icon: ["#FFF3DC", "#E55D43", "#17304A"],
+  { id: "porcelain", name: "Porcelain", icon: ["#FFF3DC", "#E55D43", "#17304A", "#087F82"],
     light: "#A14624", dark: "#FFD6B5", lightBar: "#F2D9AE", darkBar: "#7B6758", ink: "#362D29" },
-  { id: "monochrome", name: "Monochrome", icon: ["#202020", "#ABABAB", "#FFFFFF"],
+  { id: "monochrome", name: "Monochrome", icon: ["#202020", "#ABABAB", "#FFFFFF", "#D6D6D6"],
     light: "#363636", dark: "#E8E8E8", lightBar: "#D1D1D1", darkBar: "#676767", ink: "#151515" },
 ] as const;
 

@@ -16,12 +16,14 @@ function BrandIcon({ palette, size }: { palette: Palette; size: number }) {
   if (!palette.icon) {
     return <img src={`${import.meta.env.BASE_URL}icon.svg`} width={size} height={size} alt="" />;
   }
-  const [background, letterL, letterB] = palette.icon;
+  const [background, bookmark, upper, lower] = palette.icon;
   return (
     <svg width={size} height={size} viewBox="0 0 128 128" aria-hidden="true">
       <rect width="128" height="128" rx="29" fill={background} />
-      <path fill={letterB} d="M24 22H74C103 22 110 49 91 62C116 73 108 106 78 106H24V89H77C93 89 93 71 77 71H50V55H74C88 55 88 39 74 39H24Z" />
-      <path fill={letterL} d="M24 22H42V89H78L70 106H24Z" />
+      <path fill={lower} d="M84 66L98 58L105 62C119 69 116 85 104 91L64 110L16 86V75L64 98L100 80Q105 77 100 74L84 66Z" />
+      <path fill={upper} d="M16 41L64 17L105 37C119 44 116 60 104 66L64 85L16 61V48L64 71L100 54Q105 51 100 48L64 65Z" />
+      <path fill={background} transform="matrix(1 -.5 1 .5 32 41)" d="M0 0H12V13H0ZM18 0H32V13H18ZM0 19H12V32H0ZM18 19H32V32H18Z" />
+      <path fill={bookmark} d="M26 52.79L41 59.98V84L33.5 75L26 77Z" />
     </svg>
   );
 }
