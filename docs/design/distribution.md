@@ -93,7 +93,7 @@ vite.config.ts の base を "./" にする。同じビルドを、GitHub Pages �
 - ZIP は、Node の zlib で自前で書く。エンジンの zip.ts は i18n などを読むので、Node の型を外すだけの実行では使えないため
 - tests/unit/distribution/package.test.ts が、入れるファイルの選び方と、エンジンの ZipReader で読み戻せることを確かめる
 
-### ハンドブックも公開の場所に載せる
+### ハンドブックの配置と配信
 
 [ハンドブック](https://tomy5.github.io/bluut/docs/)は利用者や情報システム担当者に単独で共有できるよう、アプリとは別のパスに置く。
 
@@ -121,18 +121,18 @@ tests/e2e/distribution/subpath.spec.ts が、静的ファイルサーバーで `
 
 Apache License 2.0。一番上に LICENSE と NOTICE を置き、package.json にも書く。
 
-### 選んだ理由
+### Apache License 2.0 の採用理由
 
 配布条件に加えて特許の扱いも明記されているため、Apache License 2.0 を採用する。具体的な条件は [LICENSE](../../LICENSE)、同梱する著作権表示は [NOTICE](../../NOTICE) を参照。
 
-### 配るアプリに入るもの
+### 配布するソフトウェアとフォント
 
 画面に React（MIT）、フォントに Noto Sans JP、Noto Sans Mono、Outfit（OFL 1.1）を使う。コードの解析と型検査には TypeScript 6（Apache-2.0）、マクロの実行には QuickJS とその WebAssembly 用ライブラリ（MIT）を使う。開発用の TypeScript 7 と区別するため、ブラウザ版は `typescript-browser` の名前で導入する。Web 版では TypeScript のコンパイラを単独のファイルにビルドし、各 Worker から同じ URL で読み込む。実行環境は分離し、オフラインで初めてマクロを使う場合に備えて配布ファイルを取り置く。
 
 - ビルドのとき、vite.config.ts の licenses プラグインが package-lock.json から集めて、licenses.txt にする。「Bluut について」の「ライセンス」から、オフラインでも開ける
 - NOTICE に同梱するソフトウェアとフォントの著作権表示をまとめる
 
-### 開発にだけ使うもの
+### 開発時のみ使用するライブラリ
 
 MIT・Apache-2.0・ISC・BSD-3-Clause と、MPL-2.0 の lightningcss。lightningcss は、Vite が CSS の処理に使う。配るものにも、Bluut のコードにも入らない。
 
