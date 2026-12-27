@@ -1,7 +1,7 @@
 import { useRecovery } from "./files/useRecovery";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 import { RecoveryDialog } from "./dialogs/RecoveryDialog";
-import type { RecoveryDraft, RecoveryMeta } from "../shared/recovery";
+import type { RecoveryMeta } from "../shared/recovery";
 import { type FunctionSignature } from "../shared/functionInfo";
 import { useLeaveGuard } from "./files/useLeaveGuard";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
@@ -13,7 +13,7 @@ import { RibbonDropdown } from "./menus/RibbonDropdown";
 import { SAMPLES, type SampleName } from "./files/sample";
 import { DownloadIcon, TableIcon } from "./components/icons";
 import { CLIPBOARD_CONFIRM_CELLS } from "../shared/protocol";
-import type { EngineRequestBody, BookScripts, MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
+import type { EngineRequestBody, MacroPause, BookInfo, CellRange, SaveStatus, TableInfo, WorkbookInfo } from "../shared/protocol";
 import type { GridView } from "../grid/GridView";
 import type { FrameInfo, GridActions } from "../grid/gridTypes";
 import { single, type Selection } from "../grid/layout/selection";
@@ -45,6 +45,7 @@ import { useFilterDialogs } from "./dialogs/SavedFilters";
 import { GroupDetailsDialog } from "./dialogs/GroupDetailsDialog";
 import { GroupDialog } from "./dialogs/GroupDialog";
 import { DuplicateDialog } from "./dialogs/DuplicateDialog";
+import { useMacroPanel } from "./scripts/useMacroPanel";
 import type { ScriptActions } from "./scripts/ScriptsDialog";
 import { DataCheckMenu } from "./menus/DataCheckMenu";
 import { AddSnapshotDialog, SnapshotsDialog, snapshotRemoved } from "./dialogs/SnapshotDialogs";
@@ -263,16 +264,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const [ScriptsDialog, setScriptsDialog] = useState<typeof import("./scripts/ScriptsDialog").ScriptsDialog>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [functionsOpen, setFunctionsOpen] = useState(false);
-  const [macroPanel, setMacroPanel] = useState<{ scripts: BookScripts; offline: boolean; draft?: RecoveryDraft } | null>(null);
-  const [macroMinimized, setMacroMinimized] = useState(false);
-  const [macroBusy, setMacroBusy] = useState(false);
+  const macros = useMacroPanel(workbook.scripts);
+  const { panel: macroPanel, disconnect } = macros;
   const macroBook = useRef(0);
-  useEffect(() => {
-    if (macroPanel && !macroPanel.offline &&
-        JSON.stringify(macroPanel.scripts.macros) !== JSON.stringify(workbook.scripts?.macros ?? [])) {
-      setMacroPanel({ ...macroPanel, offline: true });
-    }
-  }, [workbook.scripts, macroPanel]);
   const checkColumn = useRef<(col: number) => void>(() => {});
   /** 履歴の窓：「履歴に残す」か「履歴」の一覧 */
   const [snapshotDialog, setSnapshotDialog] = useState<"add" | "list" | null>(null);
@@ -602,7 +596,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       macroBook.current++;
       timing.current = null;
       setLoadSeconds(null);
-      setMacroPanel((panel) => panel && { ...panel, offline: true });
+      disconnect();
       let activate = next.activeTableId ?? undefined;
       keptView.current = null;
       if (restored && next.workbook.tables.some(table => table.id === restored.tableId)) {
@@ -637,7 +631,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       });
     },
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- メニュー、名前、通知、パネルの更新関数は固定。ブック切り替え時の処理だけを保持する。
-    [apply, transposed],
+    [apply, transposed, disconnect],
   );
   const showBookRef = useRef(showBook);
   showBookRef.current = showBook;
@@ -670,8 +664,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         showBook(result, false, result.meta.view);
         if (editor && result.meta.draft) {
           setScriptsDialog(() => editor.ScriptsDialog);
-          setMacroMinimized(false);
-          setMacroPanel({ scripts: result.workbook.scripts ?? { functions: "", macros: [] }, offline: false, draft: result.meta.draft });
+          macros.open(result.workbook.scripts, result.meta.draft);
         }
         return true;
       } finally { switching.current = false; }
@@ -1119,7 +1112,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     onApply: async (scripts, expectedMacros) => {
       const result = await engine.request({ type: "setScripts", scripts, ...(expectedMacros && { expectedMacros }) });
       if (!result.ok) throw new Error(result.message);
-      if (expectedMacros) setMacroPanel({ scripts, offline: false });
+      if (expectedMacros) macros.saved(scripts);
       apply(result.workbook);
     },
     onRun: async (target, lines, pause, step, mode, expectedMacros) => {
@@ -1251,9 +1244,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (!(await commitTextPanel()) || switching.current || busyRef.current || bookId !== macroBook.current) return;
         if (mode === "functions") setFunctionsOpen(true);
         else if (macroPanel) {
-          setMacroMinimized(false);
+          macros.restore();
           document.querySelector<HTMLTextAreaElement>(".macro-panel textarea")?.focus();
-        } else setMacroPanel({ scripts: workbook.scripts ?? { functions: "", macros: [] }, offline: false });
+        } else macros.open(workbook.scripts);
       },
       setSnapshotDialog,
       setHelp,
@@ -1280,7 +1273,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
 
   return (
     <ShowReason value={showReason}>
-    <div className="app" inert={macroBusy}>
+    <div className="app" inert={macros.busy}>
       <header className="app-header">
         <TopBar
           actions={<HeaderActions items={ribbonItems} />}
@@ -1810,13 +1803,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     {macroPanel && scriptActions && ScriptsDialog && (
       <ScriptsDialog mode="macros" tables={workbook.tables} scripts={macroPanel.scripts} offline={macroPanel.offline}
         initialDraft={macroPanel.draft} onDraft={recovery.changeDraft}
-        {...scriptActions} prepare={prepareMacro} onBusy={setMacroBusy}
+        {...scriptActions} prepare={prepareMacro} onBusy={macros.setBusy}
         windowState={{
-          minimized: macroMinimized,
-          minimize: () => { setMacroMinimized(true); grid.current?.focus(); },
-          restore: () => setMacroMinimized(false),
+          minimized: macros.minimized,
+          minimize: () => { macros.minimize(); grid.current?.focus(); },
+          restore: macros.restore,
         }}
-        onClose={() => { recovery.changeDraft(); setMacroMinimized(false); setMacroPanel(null); grid.current?.focus(); }} />
+        onClose={() => { recovery.changeDraft(); macros.close(); grid.current?.focus(); }} />
     )}
     </ShowReason>
   );
