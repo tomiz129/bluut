@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "../fixtures";
 import { readFileSync } from "node:fs";
-import { activeTable, cellText, chooseColumnType, clickTypeIcon, dropFile, openApp, ribbonButton, selection, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { gridCanvas, activeTable, cellText, chooseColumnType, clickTypeIcon, dropFile, openApp, ribbonButton, selection, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { panel, formulaInput, openSales, cellPoint } from "./formulaHelpers";
 
 // 計算列：列の設定で数式を書くと、その列のすべての行に同じ式がかかる
@@ -17,8 +17,8 @@ async function addFormulaColumn(page: Page, formula: string): Promise<void> {
 test.beforeEach(async ({ page }) => {
   await openSales(page, { blankPrice: true });
   // 一番右の列（数量）を選んでおく（計算列はその右に足す）
-  await page.getByRole("grid", { name: "表" }).press("ArrowRight");
-  await page.getByRole("grid", { name: "表" }).press("ArrowRight");
+  await gridCanvas(page, "表").press("ArrowRight");
+  await gridCanvas(page, "表").press("ArrowRight");
 });
 
 test("右に列を足して型で数式を選び、数式を書くと、すべての行を計算する。計算できない行は赤い印と理由を出す", async ({ page }) => {
@@ -37,7 +37,7 @@ test("右に列を足して型で数式を選び、数式を書くと、すべ�
   // 印のセルにマウスを乗せると理由が出る
   const p = await cellPoint(page, 2, 3, 20);
   await page.mouse.move(p.x, p.y);
-  await expect(page.getByRole("grid", { name: "表" })).toHaveAttribute("title", "計算できません：[単価] が空のため計算できません");
+  await expect(gridCanvas(page, "表")).toHaveAttribute("title", "計算できません：[単価] が空のため計算できません");
 });
 
 test("使っている列の値を変えると計算し直す", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { COLUMN_NUMBER_Y, SMALL_CSV, activeTable, cellCenter, cellText, clickCell, importCsv, openApp, headerButton, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { gridCanvas, COLUMN_NUMBER_Y, SMALL_CSV, activeTable, cellCenter, cellText, clickCell, importCsv, openApp, headerButton, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // すべての操作をキーボードだけで行える：ショートカットキーと「操作を探す」（⌘K / Ctrl+K）
 
@@ -98,7 +98,7 @@ test("ショートカットで行と列を追加できる", async ({ page }) => 
 });
 
 test("Ctrl+Shift+＋ は選んだ行の上に1行だけ挿入し、元の行は下に移る", async ({ page }) => {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   const { y } = await cellCenter(page, 1, 0);
   await page.mouse.click(box.x + 20, y);
   await page.keyboard.press("Control+Shift+Equal");
@@ -264,7 +264,7 @@ test("⌥⌘E で列の設定を開き、Esc を押しても表を操作でき�
 });
 
 test("入力中にショートカットキーを押すと、入力を確定してから実行する。型に合わなければ実行しない", async ({ page }) => {
-  const editor = page.getByRole("textbox", { name: "セルの入力" });
+  const editor = page.getByRole("textbox", { name: /^(日付|支店)、1行目$/ });
   // 日付の列に日付でない値：確定できないので、テーブルは作らない
   await page.keyboard.press("F2");
   await expect(editor).not.toHaveClass(/idle/);
@@ -295,7 +295,7 @@ test("先頭行から↑で列名へ移り、F2で編集してEnterで確定、E
   const name = page.getByRole("textbox", { name: "列名の変更" });
   await clickCell(page, 0, 1);
   await page.keyboard.press("ArrowUp");
-  await expect(page.getByRole("columnheader", { name: "支店" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "支店", exact: true })).toBeFocused();
   await page.keyboard.press("F2");
   await expect(name).toBeFocused();
   await expect(name).toHaveValue("支店");
@@ -303,7 +303,7 @@ test("先頭行から↑で列名へ移り、F2で編集してEnterで確定、E
   await name.press("Enter");
   await expect(editor).toBeFocused();
   await page.keyboard.press("ArrowUp");
-  const renamed = page.getByRole("columnheader", { name: "店舗" });
+  const renamed = page.getByRole("textbox", { name: "店舗", exact: true });
   await expect(renamed).toBeFocused();
   await page.keyboard.press("F2");
   await expect(name).toHaveValue("店舗");
@@ -321,9 +321,9 @@ test("列名を左右に移動し、↓で戻った先頭セルのShift+↑とF2
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("columnheader", { name: "商品" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "商品", exact: true })).toBeFocused();
   await page.keyboard.press("ArrowLeft");
-  await expect(page.getByRole("columnheader", { name: "支店" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "支店", exact: true })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(editor).toBeFocused();
   await page.keyboard.press("Shift+ArrowUp");
@@ -337,7 +337,7 @@ test("列名で上端・左端から移動しても表の値を編集せず、Es
   await clickCell(page, 0, 0);
   const original = await cellText(page, 0, 0);
   for (const key of ["ArrowUp", "ArrowUp", "ArrowLeft", "Delete"]) await page.keyboard.press(key);
-  await expect(page.getByRole("columnheader", { name: "日付" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "日付", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("cell-editor")).toBeFocused();
   expect(await cellText(page, 0, 0)).toBe(original);
@@ -351,15 +351,15 @@ test("列名で直接入力すると先頭の文字から置き換え、Escで�
   await expect(name).toHaveValue("Store1");
   await name.press("Escape");
   await page.keyboard.press("ArrowUp");
-  await expect(page.getByRole("columnheader", { name: "支店" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "支店", exact: true })).toBeFocused();
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Input.imeSetComposition", { text: "てんぽ", selectionStart: 3, selectionEnd: 3 });
-  await expect(page.getByRole("columnheader", { name: "支店" })).toHaveValue("てんぽ");
+  await expect(page.getByRole("textbox", { name: "支店", exact: true })).toHaveValue("てんぽ");
   await cdp.send("Input.insertText", { text: "店舗" });
   await expect(name).toHaveValue("店舗");
   await name.press("Enter");
   await page.keyboard.press("ArrowUp");
-  await expect(page.getByRole("columnheader", { name: "店舗" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "店舗", exact: true })).toBeFocused();
   expect(await cellText(page, 0, 1)).toBe("東京");
 });
 

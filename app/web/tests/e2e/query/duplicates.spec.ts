@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { CHECK_HEIGHT, clickCell, columnText, csv, importCsv, openApp, openFileSettings, headerButton, ribbonButton, waitForGridDrawn } from "../helpers";
+import { gridCanvas, CHECK_HEIGHT, clickCell, columnText, csv, importCsv, openApp, openFileSettings, headerButton, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 重複を削除：比べる列を選び、消す行の数を見てから、今の並びで一番上の行を残して消す。元に戻すで戻る
 const DATA = "支店,金額\n東京,100\n東京,100\n大阪,300\n東京,100\n大阪,400\n";
@@ -102,7 +102,7 @@ test("重複がある列でも右クリックには重複削除を出さず、�
   await openFileSettings(page, "健康診断");
   await page.getByRole("checkbox", { name: "重複する値" }).click();
   await page.keyboard.press("Escape");
-  const grid = page.getByRole("grid");
+  const grid = gridCanvas(page);
   const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(0)!);
   const hoverMark = async () => {
     await page.mouse.move((rect.left + rect.right) / 2, rect.top + CHECK_HEIGHT / 2);

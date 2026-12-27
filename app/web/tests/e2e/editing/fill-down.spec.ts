@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { columnText, clickCell, csv, importCsv, openApp, openColumnMenu, headerButton, waitForGridDrawn } from "../helpers";
+import { gridCanvas, columnText, clickCell, csv, importCsv, openApp, openColumnMenu, headerButton, waitForGridDrawn } from "../helpers";
 
 // セルの右下のつまみをダブルクリックすると、選んだセルの続きを最後の行まで入れる（⌘D でも同じ）
 const DATA = "番号,日付,コード,支店\n1,2026-12-01,A-001,東京\n2,,,大阪\n,,,東京\n,,,大阪\n,,,東京\n";
@@ -134,7 +134,7 @@ test("セルの右クリックで選択内の空欄だけを埋め、まとめ�
   await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 0 }, focus: { row: 3, col: 2 } }));
   await expect(page.getByTestId("selection-size")).toHaveText("選択：4行 × 3列");
   const box = (await page.evaluate(() => window.__bluut!.grid!.cellBox(1, 1)))!;
-  await page.getByRole("grid", { name: "表" }).click({ button: "right", position: { x: box.x + 10, y: box.y + 10 } });
+  await gridCanvas(page, "表").click({ button: "right", position: { x: box.x + 10, y: box.y + 10 } });
   await page.getByRole("menuitem", { name: label }).click();
   await expect(page.getByTestId("notice")).toHaveText("空欄を8件埋めました");
   await expect.poll(() => columnText(page, 0, 5)).toEqual(["1", "2", "2", "2", ""]);

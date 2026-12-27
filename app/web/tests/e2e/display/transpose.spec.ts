@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, clickCell, csv, importCsv, openApp, openSaved, headerButton, ribbonButton, saveBook, selection, waitForGridDrawn } from "../helpers";
+import { gridCanvas, cellText, clickCell, csv, importCsv, openApp, openSaved, headerButton, ribbonButton, saveBook, selection, waitForGridDrawn } from "../helpers";
 
 // 行と列を入れ替えた表示：見せ方だけを変え、データは変えない。入れ替えたあいだは読み取りのみ
 const DATA = "支店,担当者,金額\n東京,佐藤,500\n大阪,鈴木,300\n名古屋,田中,200\n";
@@ -9,7 +9,7 @@ const transposed = (page: Page) => page.evaluate(() => window.__bluut!.grid!.isT
 
 /** 入れ替えた表示で、元の row 行・col 列のセルを押す（元の行は横、元の列は縦に並ぶ） */
 async function clickTransposed(page: Page, row: number, col: number, shift = false): Promise<void> {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   const cell = await page.evaluate(([r, c]) => window.__bluut!.grid!.cellBox(r!, c!), [row, col]);
   expect(cell).not.toBeNull();
   if (shift) await page.keyboard.down("Shift");
@@ -91,7 +91,7 @@ test("入れ替えたあいだは読み取りのみ：入力・消去・貼り�
   await page.keyboard.press("ControlOrMeta+v");
   expect(await cellText(page, 0, 2)).toBe("500");
   // ダブルクリックでも入力しない
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   const cell = (await page.evaluate(() => window.__bluut!.grid!.cellBox(0, 2)))!;
   await page.mouse.dblclick(box.x + cell.x + cell.width / 2, box.y + cell.y + cell.height / 2);
   await expect(page.getByTestId("cell-editor")).toHaveValue("");
@@ -110,7 +110,7 @@ test("入れ替えたあいだは読み取りのみ：入力・消去・貼り�
   await expect(page.locator('[data-command="copy"]')).toBeEnabled();
   await page.keyboard.press("Escape");
   // ショートカットキーで行おうとしても、理由を出す
-  await page.getByRole("grid", { name: "表" }).click({ position: { x: 5, y: 5 } });
+  await gridCanvas(page, "表").click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("ControlOrMeta+Alt+o");
   await expect(page.getByTestId("notice")).toHaveText(`昇順で並べ替え：${MESSAGE}`);
   expect(await cellText(page, 0, 2)).toBe("500");
@@ -159,7 +159,7 @@ test("入れ替えた表示でのコピーは、見えているとおりの並�
 });
 
 test("⇧⌥⌘X（Windows は Ctrl+Alt+Shift+X）で切り替えられる。開き直すと元の表示に戻る", async ({ page }) => {
-  await page.getByRole("grid", { name: "表" }).click({ position: { x: 5, y: 5 } });
+  await gridCanvas(page, "表").click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("ControlOrMeta+Alt+Shift+x");
   await expect.poll(() => transposed(page)).toBe(true);
   await page.keyboard.press("ControlOrMeta+Alt+Shift+x");

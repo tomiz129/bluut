@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { CHECK_HEIGHT, COLUMN_NUMBER_Y, cellCenter, cellText, clickCell, csv, importCsv, openApp, openFileSettings, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { gridCanvas, CHECK_HEIGHT, COLUMN_NUMBER_Y, cellCenter, cellText, clickCell, csv, importCsv, openApp, openFileSettings, ribbonButton, startFormulaColumn, waitForGridDrawn } from "../helpers";
 
 // 印を押すと、その列で見えている行のうち、該当する項目だけが並ぶ。
 const DATA = 'コード,支店,金額\nA,東京,100\nA,大阪,\n"B ",東京,300\nB,東京,300\nC,大阪,200\n';
@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 
 // 列番号の上の診断行で、背景と区別できる赤・オレンジ・黄の画素を探す。
 function headerDots(page: Page, count: number) {
-  return page.getByRole("grid").evaluate((element, { count, height }) => {
+  return gridCanvas(page).evaluate((element, { count, height }) => {
     const canvas = element as HTMLCanvasElement;
     const scale = canvas.width / canvas.getBoundingClientRect().width;
     const ctx = canvas.getContext("2d")!;
@@ -58,7 +58,7 @@ const issueTitles = {
 };
 
 async function hoverIssue(page: Page, col: number, issue: keyof typeof issueTitles, offset = 0) {
-  const grid = page.getByRole("grid");
+  const grid = gridCanvas(page);
   await expect.poll(async () => {
     // 数式を確定すると列幅が変わることがあるので、現在の位置を使う。
     const rect = await page.evaluate(c => window.__bluut!.grid!.headerScreenRect(c)!, col);
@@ -142,7 +142,7 @@ test("明暗どちらでも重複は青、空欄はグレーで区別できる",
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
     await hoverIssue(page, 2, "duplicate", -8);
     await hoverIssue(page, 2, "blank", 8);
-    await expect.poll(() => page.getByRole("grid").evaluate((element, height) => {
+    await expect.poll(() => gridCanvas(page).evaluate((element, height) => {
       const canvas = element as HTMLCanvasElement;
       const scale = canvas.width / canvas.getBoundingClientRect().width;
       const cell = window.__bluut!.grid!.cellBox(0, 2)!;
@@ -163,7 +163,7 @@ test("点の真下の列番号を押すと、診断を開かず列全体を選�
   const rect = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(1)!);
   await page.mouse.click((rect.left + rect.right) / 2, rect.top + COLUMN_NUMBER_Y);
   await expect(menu(page)).toBeHidden();
-  await expect(page.getByRole("grid")).not.toHaveAttribute("title", issueTitles.duplicate);
+  await expect(gridCanvas(page)).not.toHaveAttribute("title", issueTitles.duplicate);
   await expect.poll(() => page.evaluate(() => window.__bluut!.grid!.selection)).toEqual({
     axis: "column", anchor: { row: 0, col: 1 }, focus: { row: 4, col: 1 },
   });
@@ -309,7 +309,7 @@ test("印を押した列だけの該当項目が並び、件数を押すとメ�
 
 // 表の実際の背景色を確認する。選択枠と文字を避け、セル上端の内側を読む。
 function cellPaint(page: Page, row: number, col: number) {
-  return page.getByRole("grid").evaluate((element, { row, col }) => {
+  return gridCanvas(page).evaluate((element, { row, col }) => {
     const canvas = element as HTMLCanvasElement;
     const rect = canvas.getBoundingClientRect();
     const cell = window.__bluut!.grid!.cellBox(row, col)!;

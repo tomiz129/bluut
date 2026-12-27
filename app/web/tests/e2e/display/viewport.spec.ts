@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { importCsv, openApp, waitForGridDrawn } from "../helpers";
+import { gridCanvas, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
 for (const width of [1280, 1440]) {
   test(`幅${width}pxで右端の空列に入力しても関数の説明が切れない`, async ({ page }) => {
@@ -56,7 +56,7 @@ test("ドイツ語の集計見出しの左端が表からはみ出さない", as
   await page.goto("/?debug&lang=de");
   await waitForGridDrawn(page);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  const grid = page.getByRole("grid");
+  const grid = gridCanvas(page);
   await expect(grid).toHaveAttribute("data-label-left", /.+/);
   expect(Number(await grid.getAttribute("data-label-left"))).toBeGreaterThanOrEqual(0);
 });

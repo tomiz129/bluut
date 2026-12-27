@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { activeTable, cellText, clickTypeIcon, clickCell, ribbonButton, saveBook, waitForGridDrawn } from "../../../tests/e2e/helpers";
+import { gridCanvas, activeTable, cellText, clickTypeIcon, clickCell, ribbonButton, saveBook, waitForGridDrawn } from "../../../tests/e2e/helpers";
 import { openProducts } from "./products";
 
 const orders = [
@@ -78,7 +78,7 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
     const y = remarks.top + 7;
     await expect.poll(async () => {
       await page.mouse.move(x, y);
-      return page.getByRole("grid").getAttribute("title");
+      return gridCanvas(page).getAttribute("title");
     }).toContain("文字の前後に");
     await wait(650);
     await page.mouse.click(x, y);
@@ -89,7 +89,7 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
     await expect(checks).toBeHidden();
     const order = await page.evaluate(() => window.__bluut!.grid!.headerScreenRect(0)!);
     await page.mouse.move((order.left + order.right) / 2, order.top + 7, { steps: 24 });
-    await expect(page.getByRole("grid")).toHaveAttribute("title", "重複する値があります");
+    await expect(gridCanvas(page)).toHaveAttribute("title", "重複する値があります");
     await wait(680);
     await page.mouse.click((order.left + order.right) / 2, order.top + 7);
     const count = checks.getByRole("button", { name: "「注文番号」の重複する値の 2 行を見る" });
@@ -214,7 +214,7 @@ export async function sales(page: Page, shot: (start: number, action: () => Prom
     await expect.poll(total).toBe("2200");
     await wait(1150);
     await clickCell(page, 0, 0);
-    const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+    const box = (await gridCanvas(page, "表").boundingBox())!;
     const icon = await page.evaluate(() => window.__bluut!.grid!.headerButtonBox(0, "filter")!);
     await page.mouse.click(box.x + icon.x + icon.width / 2, box.y + icon.y + icon.height / 2);
     await wait(550);

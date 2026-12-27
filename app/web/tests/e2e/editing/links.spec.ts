@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { chooseFileToOpen, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
+import { gridCanvas, chooseFileToOpen, csv, importCsv, openApp, ribbonButton, selection, waitForGridDrawn } from "../helpers";
 
 // テキストの列で、値の全体が Web のアドレスかメールアドレスのセルは、Ctrl+クリック（Mac は ⌘ でも）で開ける
 const DATA = "名前,サイト,メール\nBluut,https://example.com/bluut,taro@example.com\n説明,詳しくは https://example.com を参照,なし\n";
@@ -19,7 +19,7 @@ async function recordOpens(page: Page): Promise<void> {
 const opened = (page: Page) => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
 
 async function cellPoint(page: Page, row: number, col: number): Promise<{ x: number; y: number }> {
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   const cell = await page.evaluate(([r, c]) => window.__bluut!.grid!.cellBox(r!, c!), [row, col]);
   expect(cell).not.toBeNull();
   return { x: box.x + cell!.x + 20, y: box.y + cell!.y + cell!.height / 2 };
@@ -62,7 +62,7 @@ test("ふつうのクリックは選ぶだけで開かない。値の一部だ�
 });
 
 test("リンクのセルにマウスを乗せると、行き先と開き方が出る", async ({ page }) => {
-  const canvas = page.getByRole("grid", { name: "表" });
+  const canvas = gridCanvas(page, "表");
   const site = await cellPoint(page, 0, 1);
   // 値が届く前に乗せると何も出ないので、少しずつ動かしながら出るのを待つ（重いときのため）
   let nudge = 0;

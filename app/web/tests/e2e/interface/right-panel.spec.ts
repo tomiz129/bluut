@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { COLUMN_NAME_Y, cellText, cellCenter, chooseColumnType, clickCell, csv, iconName, importCsv, openApp, headerButton, selection, waitForGridDrawn } from "../helpers";
+import { gridCanvas, COLUMN_NAME_Y, cellText, cellCenter, chooseColumnType, clickCell, csv, iconName, importCsv, openApp, headerButton, selection, waitForGridDrawn } from "../helpers";
 
 // 右サイドパネルに列の設定とセルの値を縦に並べる。定数の設定は専用画面で開く。
 // 初めは閉じておく。テキストの列に移っても、自動で開かない。
@@ -7,7 +7,7 @@ import { COLUMN_NAME_Y, cellText, cellCenter, chooseColumnType, clickCell, csv, 
 // 件名（テキスト）・メモ（改行を含むテキスト）・数量（数値）
 const DATA = '件名,メモ,数量\n見積,"1行目\n2行目",3\n請求,短いメモ,5\n納品,"上\n中\n下",7\n';
 
-const grid = (page: Page) => page.getByRole("grid", { name: "表" });
+const grid = (page: Page) => gridCanvas(page, "表");
 // 「閉じた右サイドパネル」にも部分一致しないよう、名前は完全一致で探す
 const rightPanel = (page: Page) => page.getByRole("complementary", { name: "右サイドパネル", exact: true });
 const strip = (page: Page) => page.getByRole("complementary", { name: "閉じた右サイドパネル" });

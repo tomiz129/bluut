@@ -1,7 +1,7 @@
 import { type Page } from "../fixtures";
-import { csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
+import { gridCanvas, csv, importCsv, openApp, waitForGridDrawn } from "../helpers";
 
-export const grid = (page: Page) => page.getByRole("grid", { name: "表" });
+export const grid = (page: Page) => gridCanvas(page, "表");
 export const panel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
 export const formulaInput = (page: Page) => panel(page).getByRole("textbox", { name: "数式" });
 export const editor = (page: Page) => page.getByTestId("cell-editor");

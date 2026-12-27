@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "../fixtures";
-import { cellText, csv, headerButton, importCsv, openApp } from "../helpers";
+import { gridCanvas, cellText, csv, headerButton, importCsv, openApp } from "../helpers";
 
 const button = (page: Page, name: string) => page.locator(".sidebar").getByRole("button", { name, exact: true });
 
@@ -146,7 +146,7 @@ test("一覧から表へドラッグすると今のブックに取り込み、�
   await button(page, "ファイル").click();
   await button(page, "フォルダーを選択").click();
   await expect(button(page, "資料.bluut")).toHaveJSProperty("draggable", false);
-  const grid = page.getByRole("grid", { name: "表" });
+  const grid = gridCanvas(page, "表");
   const tables = page.getByRole("navigation", { name: "テーブル" }).getByRole("button");
   await button(page, "削除済.csv").dragTo(grid);
   await expect(page.getByTestId("error")).toContainText("フォルダーを選び直してください");

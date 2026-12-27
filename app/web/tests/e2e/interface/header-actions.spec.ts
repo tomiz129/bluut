@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { nameBookIfAsked, openApp, ribbonButton } from "../helpers";
+import { gridCanvas, nameBookIfAsked, openApp, ribbonButton } from "../helpers";
 
 const bar = (page: Page) => page.locator(".topbar .book-actions");
 const names = (page: Page) => bar(page).getByRole("button").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
@@ -56,7 +56,7 @@ test("リボンを隠してもヘッダーの操作は使える。開き直し�
   await expect(panel(page)).toBeHidden();
   await expect(bar(page)).toBeVisible();
   await page.setViewportSize({ width: 390, height: 650 });
-  const top = async () => (await page.getByRole("grid", { name: "表" }).boundingBox())!.y;
+  const top = async () => (await gridCanvas(page, "表").boundingBox())!.y;
   const before = await top();
   await page.getByTestId("cell-editor").focus();
   await page.keyboard.type("abc");
@@ -83,7 +83,7 @@ test("リボンを隠してもヘッダーの操作は使える。開き直し�
 test("隠しているときにタブを押すと重ねて出し、ボタンを押す・外を押す・Esc で隠れる。表は動かない", async ({ page }) => {
   await openApp(page);
   await page.getByRole("button", { name: "リボンを隠す" }).click();
-  const grid = page.getByRole("grid", { name: "表" });
+  const grid = gridCanvas(page, "表");
   const before = (await grid.boundingBox())!;
 
   await page.getByRole("tab", { name: "表示" }).click();
@@ -101,7 +101,7 @@ test("隠しているときにタブを押すと重ねて出し、ボタンを�
 
   await page.getByRole("tab", { name: "操作" }).click();
   await expect(panel(page)).toBeVisible();
-  await page.getByRole("grid", { name: "表" }).click({ position: { x: 200, y: 180 } });
+  await gridCanvas(page, "表").click({ position: { x: 200, y: 180 } });
   await expect(panel(page)).toBeHidden();
 });
 

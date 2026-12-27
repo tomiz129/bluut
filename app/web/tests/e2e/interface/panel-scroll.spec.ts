@@ -58,7 +58,7 @@ test("パネルを開いて選んだセルが右に隠れたら、見えると�
   const shown = (c: number) =>
     page.evaluate((col) => {
       const r = window.__bluut!.grid!.headerScreenRect(col);
-      const canvas = document.querySelector<HTMLCanvasElement>("canvas[role=grid]")!.getBoundingClientRect();
+      const canvas = document.querySelector<HTMLCanvasElement>("canvas.grid-canvas")!.getBoundingClientRect();
       return r !== null && r.right <= canvas.right;
     }, c);
   expect(await shown(18)).toBe(true);

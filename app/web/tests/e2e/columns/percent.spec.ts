@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
+import { gridCanvas, cellText, csv, importCsv, openApp, ribbonButton, waitForGridDrawn } from "../helpers";
 
 // 数値の列の「% で表示」：値はそのままで 12.5% と見せる。% の列で「10」と打つと 10%
 const DATA = "商品,割引率\nりんご,0.125\nみかん,0.07\n";
 
-const grid = (page: Page) => page.getByRole("grid", { name: "表" });
+const grid = (page: Page) => gridCanvas(page, "表");
 const panel = (page: Page) => page.getByRole("complementary", { name: "列の設定" });
 const editor = (page: Page) => page.getByTestId("cell-editor");
 
@@ -59,7 +59,7 @@ test("定数も % で見せられる", async ({ page }) => {
 async function cellPixel(page: Page, row: number, col: number, at: number) {
   return page.evaluate(
     ([r, c, a]) => {
-      const canvas = document.querySelector<HTMLCanvasElement>("canvas[role=grid]")!;
+      const canvas = document.querySelector<HTMLCanvasElement>("canvas.grid-canvas")!;
       const box = window.__bluut!.grid!.cellBox(r!, c!)!;
       const scale = canvas.width / canvas.getBoundingClientRect().width;
       const x = Math.round((box.x + 3 + (box.width - 6) * a!) * scale);

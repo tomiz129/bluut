@@ -1,3 +1,4 @@
+import { GridSpeech } from "./GridSpeech";
 import type { CellRange, DataCheckStatusResult, TableInfo } from "../shared/protocol";
 import { FILTER_SPACE, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, type ColumnMeta } from "../shared/schema";
 import { parseClipboard } from "../shared/tsv";
@@ -66,6 +67,7 @@ export class GridView {
   private readonly resizeObserver: ResizeObserver;
   /** 入力欄などを置く層。表示倍率に合わせて拡大・縮小する（中の位置は倍率 1 のときの座標で決める） */
   private readonly overlay: HTMLDivElement;
+  private readonly speech: GridSpeech;
   private readonly header = document.createElement("input");
   /**
    * 位置の計算と、位置を決める値（列の幅・表の広さ・スクロールの位置・表示倍率・入れ替え・いまのテーブル）の持ち主。
@@ -103,19 +105,22 @@ export class GridView {
     private readonly actions: GridActions,
   ) {
     this.canvas = document.createElement("canvas");
-    this.canvas.setAttribute("role", "grid");
-    this.canvas.setAttribute("aria-label", msg.grid.table);
+    this.canvas.className = "grid-canvas";
+    this.canvas.setAttribute("aria-hidden", "true");
+    this.container.setAttribute("role", "group");
+    this.container.setAttribute("aria-label", msg.grid.table);
     this.canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;outline:none;touch-action:none";
     container.appendChild(this.canvas);
     const ctx = this.canvas.getContext("2d", { alpha: false });
     if (!ctx) throw new Error(msg.grid.noCanvas);
     this.ctx = ctx;
-    this.cache = new RowCache(noRows, () => this.invalidate());
+    this.cache = new RowCache(noRows, () => { this.speech.loaded(); this.invalidate(); });
     this.view = createPaintState(this.layout, this.cache);
     this.overlay = document.createElement("div");
     this.overlay.className = "grid-overlay";
     container.appendChild(this.overlay);
     this.editor = new CellEditor(this.overlay, this.editorHost);
+    this.speech = new GridSpeech(this.view, this.editor.textarea, this.header);
     this.header.className = "visually-hidden";
     this.header.autocomplete = "off";
     // IME の変換中はフォーカスを移さず、確定した文字列を列名エディターへ渡す。
@@ -138,7 +143,7 @@ export class GridView {
     this.header.addEventListener("input", (e) => {
       if (!(e as InputEvent).isComposing) this.startHeaderInput();
     });
-    this.header.setAttribute("role", "columnheader");
+    this.header.setAttribute("data-grid-header", "");
     this.header.setAttribute("aria-keyshortcuts", "F2");
     this.header.tabIndex = -1;
     this.header.addEventListener("keydown", this.onHeaderKey);
@@ -231,7 +236,7 @@ export class GridView {
       const [rows, cols] = this.selectableSize();
       this.setSelection(clampSelection(this.view.sel, Math.max(rows, this.appendedRows), Math.max(cols, this.appendedColumns)), sameTable);
       if (revealAdded) this.reveal(this.view.sel.focus);
-    }
+    } else this.speech.update();
     this.scrollTo(this.layout.scrollX, this.layout.scrollY);
     this.invalidate();
   }
@@ -351,9 +356,10 @@ export class GridView {
 
   /** 画面の言語を変えたあと：読み上げの名前を入れ直し、描き直す */
   applyLabels(): void {
-    this.canvas.setAttribute("aria-label", this.layout.transposed ? msg.grid.tableTransposed : msg.grid.table);
+    this.container.setAttribute("aria-label", this.layout.transposed ? msg.grid.tableTransposed : msg.grid.table);
     this.canvas.removeAttribute("title");
     this.editor.applyLabels();
+    this.speech.update();
     this.invalidate();
   }
 
@@ -372,7 +378,7 @@ export class GridView {
     this.view.hoverButton = null;
     this.canvas.removeAttribute("title");
     this.canvas.style.cursor = "default";
-    this.canvas.setAttribute("aria-label", on ? msg.grid.tableTransposed : msg.grid.table);
+    this.container.setAttribute("aria-label", on ? msg.grid.tableTransposed : msg.grid.table);
     if (this.table) {
       const [rows, cols] = this.selectableSize();
       this.setSelection(clampSelection(this.view.sel, rows, cols));
@@ -608,6 +614,7 @@ export class GridView {
     document.fonts?.removeEventListener("loadingdone", this.onFontsLoaded);
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
+    this.speech.destroy();
     this.editor.destroy();
     this.canvas.remove();
     this.overlay.remove();
@@ -673,8 +680,8 @@ export class GridView {
     if (this.view.headerFocused) {
       const column = this.table?.columns[selection.anchor.col];
       if (!column || selection.anchor.row !== 0 || selection.axis) this.editor.focus();
-      else this.header.setAttribute("aria-label", column.name);
     }
+    this.speech.update();
     if (changed && notify) this.actions.selectionChanged?.(selection);
     this.invalidate();
   }
@@ -1460,7 +1467,7 @@ export class GridView {
     this.tabRun = null;
     if (!this.view.headerFocused) {
       this.overlay.appendChild(this.header);
-      this.header.setAttribute("aria-label", this.table.columns[col].name);
+      this.speech.headerLabel(col);
       this.header.focus({ preventScroll: true });
       this.view.headerFocused = document.activeElement === this.header;
       if (!this.view.headerFocused) this.header.remove();
@@ -1647,6 +1654,7 @@ export class GridView {
         if (this.table?.id !== table.id) return;
         const width = values.reduce((w, r) => Math.max(w, r.length), 0);
         this.view.sel = { anchor: { row, col }, focus: { row: row + values.length - 1, col: col + width - 1 } };
+        this.speech.update();
         this.actions.selectionChanged?.(this.view.sel);
         this.invalidate();
       });

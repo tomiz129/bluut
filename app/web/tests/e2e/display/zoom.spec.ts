@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { SMALL_CSV, cellText, importCsv, openApp, selection, waitForGridDrawn } from "../helpers";
+import { gridCanvas, SMALL_CSV, cellText, importCsv, openApp, selection, waitForGridDrawn } from "../helpers";
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -27,7 +27,7 @@ test("右下のボタンとつまみで拡大・縮小し、倍率を押すと10
   await expect(page.getByRole("button", { name: "拡大" })).toBeDisabled();
 
   // 拡大していても、押したところのセルを選べる
-  await page.getByRole("grid", { name: "表" }).click({ position: scaledCenter(normal, 2) });
+  await gridCanvas(page, "表").click({ position: scaledCenter(normal, 2) });
   expect((await selection(page)).anchor).toEqual({ row: 1, col: 1 });
 
   // 入力欄も同じ倍率で、セルの上に出る
@@ -48,7 +48,7 @@ test("右下のボタンとつまみで拡大・縮小し、倍率を押すと10
 
 test("Ctrl+ホイールで拡大・縮小する", async ({ page }) => {
   const normal = await page.evaluate(() => window.__bluut!.grid!.cellBox(3, 2)!);
-  const box = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const box = (await gridCanvas(page, "表").boundingBox())!;
   await page.mouse.move(box.x + 300, box.y + 100);
   await page.keyboard.down("Control");
   await page.mouse.wheel(0, -100);
@@ -58,6 +58,6 @@ test("Ctrl+ホイールで拡大・縮小する", async ({ page }) => {
   expect(percent).toBeGreaterThan(100);
   // 縮小した状態でも、押したところのセルを選べる
   await page.getByRole("slider", { name: "表示倍率" }).fill("50");
-  await page.getByRole("grid", { name: "表" }).click({ position: scaledCenter(normal, 0.5) });
+  await gridCanvas(page, "表").click({ position: scaledCenter(normal, 0.5) });
   expect((await selection(page)).anchor).toEqual({ row: 3, col: 2 });
 });

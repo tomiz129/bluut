@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { startFormulaColumn } from "../helpers";
+import { gridCanvas, startFormulaColumn } from "../helpers";
 import { panel, formulaInput, editor, openSales } from "./formulaHelpers";
 
 // 数式の入力欄では、列名・関数名・文字・数を色分けする（色を付けた文字を欄の上に重ね、欄の文字は透明にする）
@@ -31,15 +31,15 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("列の設定の数式の欄：打っているあいだも、欄から離れても色分けする", async ({ page }) => {
-  await page.getByRole("grid", { name: "表" }).press("ArrowRight");
-  await page.getByRole("grid", { name: "表" }).press("ArrowRight");
+  await gridCanvas(page, "表").press("ArrowRight");
+  await gridCanvas(page, "表").press("ArrowRight");
   await startFormulaColumn(page);
   await formulaInput(page).fill(FORMULA);
   const expected = ["function:IF", "column:[単価]", "column:[数量]", "number:300", 'string:"大口"', "function:ROUND", "column:[単価]", "number:0"];
   expect(await parts(page, "panel")).toEqual(expected);
   expect(await aligned(page, "aside .formula-input textarea", "aside .formula-highlight")).toEqual({ same: true, transparent: true, hidden: false });
   await formulaInput(page).press("ControlOrMeta+Enter");
-  await page.getByRole("grid", { name: "表" }).focus();
+  await gridCanvas(page, "表").focus();
   expect(await parts(page, "panel")).toEqual(expected);
 });
 
@@ -58,8 +58,8 @@ test("セルで「=」から打つ数式は色分けし、ふつうの値を打�
 });
 
 test("数式の中の空白・タブ・全角の空白には印を重ねる（文字はそのまま）", async ({ page }) => {
-  await page.getByRole("grid", { name: "表" }).press("ArrowRight");
-  await page.getByRole("grid", { name: "表" }).press("ArrowRight");
+  await gridCanvas(page, "表").press("ArrowRight");
+  await gridCanvas(page, "表").press("ArrowRight");
   await startFormulaColumn(page);
   await formulaInput(page).fill('[単価] *\t[数量] & "大　口 "');
   const marks = await page.evaluate(() =>

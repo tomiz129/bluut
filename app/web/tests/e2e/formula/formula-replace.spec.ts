@@ -1,5 +1,5 @@
 import { expect, test } from "../fixtures";
-import { cellText, csv, importCsv, openApp, startFormulaColumn, waitForGridDrawn } from "../helpers";
+import { gridCanvas, cellText, csv, importCsv, openApp, startFormulaColumn, waitForGridDrawn } from "../helpers";
 import { panel, formulaInput } from "./formulaHelpers";
 
 // REPLACE は文字で探して置き換える。数式の文字の中では、改行を \n（¥n でも）と書ける
@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   await openApp(page);
   await importCsv(page, csv("メモ.csv", DATA));
   await waitForGridDrawn(page);
-  await page.getByRole("grid", { name: "表" }).press("ArrowRight");
+  await gridCanvas(page, "表").press("ArrowRight");
 });
 
 test("REPLACE と \\n で、どの形の改行も消せる。¥n と書いても同じ", async ({ page }) => {

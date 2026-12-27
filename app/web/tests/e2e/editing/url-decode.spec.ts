@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "../fixtures";
-import { cellText, columnText, chooseFileToOpen, clickCell, csv, importCsv, openApp, openColumnMenu, headerButton, waitForGridDrawn } from "../helpers";
+import { gridCanvas, cellText, columnText, chooseFileToOpen, clickCell, csv, importCsv, openApp, openColumnMenu, headerButton, waitForGridDrawn } from "../helpers";
 
 // http・https のアドレスの %xx（日本語などの部分だけ）を読める形に戻す。右クリックと「操作を探す」から
 const DATA = [
@@ -33,7 +33,7 @@ test("列を選んで右クリックで戻す。記号と空白は残し、読�
   await page.evaluate(() => window.__bluut!.grid!.select({ anchor: { row: 0, col: 1 }, focus: { row: 3, col: 1 } }));
   await expect(page.getByTestId("selection-size")).toHaveText("選択：4行 × 1列");
   const box = (await page.evaluate(() => window.__bluut!.grid!.cellBox(1, 1)))!;
-  const canvas = (await page.getByRole("grid", { name: "表" }).boundingBox())!;
+  const canvas = (await gridCanvas(page, "表").boundingBox())!;
   // 選んだ範囲の中で右クリックすると、選択はそのまま
   await page.mouse.click(canvas.x + box.x + box.width / 2, canvas.y + box.y + box.height / 2, { button: "right" });
   const item = page.getByRole("menu", { name: "セルのメニュー" }).getByRole("menuitem", { name: "URLデコード", exact: true });

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { activeTable, ribbonButton } from "./helpers";
+import { gridCanvas, activeTable, ribbonButton } from "./helpers";
 
 test("空の表（1行1列）が開き、計算エンジンが起動する", async ({ page }) => {
 
@@ -60,7 +60,7 @@ test("リボンはタブ（ファイル／操作／表示／開発／ヘルプ�
     開発: { コード: ["ユーザー定義関数", "マクロ"] },
     ヘルプ: { ヘルプ: ["Bluut について", "関数一覧", "ショートカットキー", "操作を探す", "GitHub", "不具合を報告", "バージョン"] },
   };
-  const gridTop = async () => (await page.getByRole("grid", { name: "表" }).boundingBox())!.y;
+  const gridTop = async () => (await gridCanvas(page, "表").boundingBox())!.y;
   const top = await gridTop();
   for (const [tab, groups] of Object.entries(layout)) {
     await page.getByRole("tab", { name: tab }).click();
