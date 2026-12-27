@@ -839,9 +839,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         // 行と列を入れ替えた表示では、見えているとおりの並びでコピーする
         if (cut && !sameSource()) return;
         const copied = need().request({ type: "copyCells", tableId, range, confirmed });
-        const data = copied.then(({ text, exact }) => transposed
-          ? { text: transposeTsv(text), exact: exact && transposeTsv(exact) }
-          : { text, exact });
+        const data = copied.then(({ text, exact, source }) => transposed
+          ? { text: transposeTsv(text), exact: exact && transposeTsv(exact), source: source && { ...source, transposed } }
+          : { text, exact, source });
         writeCells(data)
           .then(async (preserved) => {
             if (cut && blocked()) return;
@@ -858,13 +858,13 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
           })
           .catch((e: unknown) => setError(msg.app.clipboardWriteFailed(message(e))));
       },
-      pasteCells: async (tableId, row, col, values, onPaste) => {
+      pasteCells: async (tableId, row, col, values, onPaste, source) => {
         if (blocked()) return;
         const cells = values.length * values.reduce((width, line) => Math.max(width, line.length), 0);
         const confirmed = cells > CLIPBOARD_CONFIRM_CELLS;
         if (confirmed && !(await confirmClipboard(msg.commands.paste, cells))) return;
         need()
-          .request({ type: "pasteCells", tableId, row, col, values, confirmed, inferChoices: choiceDetectionRef.current.paste })
+          .request({ type: "pasteCells", tableId, row, col, values, source, confirmed, inferChoices: choiceDetectionRef.current.paste })
           .then((r) => {
             onPaste();
             apply(r.workbook);

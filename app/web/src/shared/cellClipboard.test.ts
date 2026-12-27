@@ -12,3 +12,14 @@ it("同じタブで直近の識別子と範囲全体が一致した場合だけ�
   rememberCopy("b", { text, exact: "¥101.1\n¥102" });
   expect(pastedCells(text, html)).toBe(text);
 });
+
+it("通貨列の情報は識別子と表示文字の両方が一致したときだけ使う", () => {
+  const source = { columns: [true, false], transposed: true };
+  const html = '<pre data-bluut-copy="amount"></pre>';
+  const text = "¥33\n備考";
+  const exact = "¥33.3333333333333\n備考";
+  rememberCopy("amount", { text, exact, source });
+  expect(pastedCells(text, html)).toEqual({ text: exact, source });
+  expect(pastedCells(text, "")).toBe(text);
+  expect(pastedCells("¥34", html)).toBe("¥34");
+});

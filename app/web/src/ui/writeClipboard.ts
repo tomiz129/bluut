@@ -1,4 +1,4 @@
-import { pastedCells, rememberCopy, type CellCopy } from "../shared/cellClipboard";
+import { pastedCells, rememberCopy, type CellCopy, type CellPaste } from "../shared/cellClipboard";
 
 // Safari でも操作直後に書き込みを開始できるよう、Worker の応答は ClipboardItem 内で待つ。
 export async function writeCells(data: Promise<CellCopy>): Promise<boolean> {
@@ -20,7 +20,7 @@ export async function writeCells(data: Promise<CellCopy>): Promise<boolean> {
   return exact === undefined;
 }
 
-export async function readCells(): Promise<string> {
+export async function readCells(): Promise<CellPaste> {
   if (!navigator.clipboard.read) return navigator.clipboard.readText();
   const items = await navigator.clipboard.read();
   const item = items.find(i => i.types.includes("text/plain"));

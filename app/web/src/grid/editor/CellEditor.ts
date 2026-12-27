@@ -9,7 +9,7 @@ import { type FunctionSignature } from "../../shared/functionInfo";
 import type { ColumnMeta } from "../../shared/schema";
 import type { ConstantHint, TableHint } from "../../shared/formula/formulaComplete";
 import { FORMULA_START } from "../../shared/formula/formulaMessages";
-import { pastedCells } from "../../shared/cellClipboard";
+import { pastedCells, type CellPaste } from "../../shared/cellClipboard";
 import { msg } from "../../shared/i18n";
 import { ChoiceList } from "./ChoiceList";
 import { FormulaAssist } from "./FormulaAssist";
@@ -45,7 +45,7 @@ export interface EditorHost {
   idleKey(event: KeyboardEvent): boolean;
   /** 右のパネルで続けて編集する（改行を含む値のセルと、入力中の Alt+Enter・Ctrl+Enter）。draft が null ならセルの今の値 */
   editInTextPanel(draft: { text: string; caret: number } | null): void;
-  paste(text: string): void;
+  paste(text: CellPaste): void;
   /** 読み取りのみか（行と列を入れ替えた表示）。そのあいだは入力を始めない */
   readOnly(): boolean;
   /** 選択中のセルが計算列か。そのときは数式（「=」から）だけを直せる */
@@ -327,7 +327,10 @@ export class CellEditor {
     }
     text ??= this.textarea.value;
     if (!this.editing) return true;
-    if (this.browsing) {
+    // F2 で確認しただけの通貨は、計算結果を手入力の小数桁数で再検査しない。
+    const unchanged = !this.busy && this.initialText !== "" && text === this.initialText &&
+      this.host.activeColumn()?.type === "currency" && !this.host.formulaColumn();
+    if (this.browsing || unchanged) {
       this.cancel();
       this.host.afterCommit(move);
       return true;

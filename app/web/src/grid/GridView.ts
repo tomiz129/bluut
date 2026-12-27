@@ -1,3 +1,4 @@
+import type { CellPaste } from "../shared/cellClipboard";
 import { GridSpeech } from "./GridSpeech";
 import type { CellRange, DataCheckStatusResult, TableInfo } from "../shared/protocol";
 import { FILTER_SPACE, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, type ColumnMeta } from "../shared/schema";
@@ -395,7 +396,7 @@ export class GridView {
   }
 
   /** タブ区切りのテキストを、選んだセルを起点に貼り付ける */
-  pasteText(text: string): void {
+  pasteText(text: CellPaste): void {
     this.editorHost.paste(text);
   }
 
@@ -1642,13 +1643,14 @@ export class GridView {
       if (!this.locked && formula?.formula !== undefined) this.actions.formulaBlocked?.(formula.name);
       else this.actions.readOnlyBlocked?.();
     },
-    paste: (text: string) => {
+    paste: (input: CellPaste) => {
       const table = this.table;
       if (!table) return;
       if (this.locked) {
         this.actions.readOnlyBlocked?.();
         return;
       }
+      const { text, source } = typeof input === "string" ? { text: input, source: undefined } : input;
       const values = parseClipboard(text);
       if (values.length === 0) return;
       const { row, col } = this.view.sel.anchor;
@@ -1660,7 +1662,7 @@ export class GridView {
         this.speech.update();
         this.actions.selectionChanged?.(this.view.sel);
         this.invalidate();
-      });
+      }, source);
     },
   };
 

@@ -2228,3 +2228,38 @@ it("短い行は既存の値を残し、末尾のタブは明示的な消去と�
   await send({ type: "redo" });
   expect(await rows()).toEqual(["500", "200", "", "500"]);
 });
+
+it("計算した通貨は同じ通貨の内部貼り付けだけ精度を保持し、入力規則と保存にも反映する", async () => {
+  const { send, engine } = setup();
+  const { tableId } = await importSales(send, "金額,転記,別通貨\n¥100,¥500,$20\n");
+  const added = await send({ type: "addColumns", tableId, at: 3 });
+  await send({ type: "setFormula", tableId, columnId: added.columnIds[0]!, formula: "[金額]/3" });
+  const range = { rowStart: 0, rowEnd: 1, colStart: 3, colEnd: 4 };
+  const copy = await send({ type: "copyCells", tableId, range });
+  expect(copy.text).toBe("¥33");
+  expect(copy.exact).toBe("¥33.3333333333333");
+  const paste = { type: "pasteCells" as const, tableId, row: 0, col: 1, values: [[copy.exact!]] };
+  expect((await send(paste)).rejected).toBe(1);
+  const internal = { ...paste, source: copy.source };
+  expect((await send({ ...internal, col: 2 })).rejected).toBe(1);
+  const limit = (max: number) => send({ type: "updateColumn", tableId, columnId: "c2", changes: { validation: { kind: "number", max } } });
+  await limit(33);
+  await expect(send(internal)).rejects.toThrow();
+  await limit(34);
+  expect((await send(internal)).applied).toBe(1);
+  const file = await send({ type: "fileContent", format: "bluut" });
+  if (!file.ok) throw new Error(file.message);
+  const opened = await send({ type: "openFile", file: file.file, fileName: file.fileName });
+  if (!opened.ok) throw new Error(opened.message);
+  expect(engine.workbook.table(opened.activeTableId!).columns[1]!.data.value(0)).toBe(33.3333333333333);
+});
+
+it("転置したコピーは同じ文字が続いても通貨列の行だけ元の精度で受け付ける", async () => {
+  const { send, engine } = setup();
+  const { tableId } = await importSales(send, "金額\n¥100\n¥200\n");
+  const values = [["¥33.3333333333333"], ["¥33.3333333333333"]];
+  const source = { columns: [true, false], transposed: true };
+  const result = await send({ type: "pasteCells", tableId, row: 0, col: 0, values, source });
+  expect(result).toMatchObject({ applied: 1, rejected: 1 });
+  expect(engine.workbook.table(tableId).columns[0]!.data.value(1)).toBe(200);
+});

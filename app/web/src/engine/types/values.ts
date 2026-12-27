@@ -295,7 +295,7 @@ export function parseCurrency(input: string, round = false, expected?: CurrencyC
   return result === "mismatch" ? null : result;
 }
 
-function readCurrency(input: string, round: boolean, expected?: CurrencyCode): { value: number; symbol: string | null } | "mismatch" | null {
+function readCurrency(input: string, round: boolean, expected?: CurrencyCode, internal = false): { value: number; symbol: string | null } | "mismatch" | null {
   let s = input.normalize("NFKC").trim();
   let symbol: string | null = null;
   const prefix = CURRENCY_PREFIX.exec(s);
@@ -309,7 +309,8 @@ function readCurrency(input: string, round: boolean, expected?: CurrencyCode): {
     s = s.replace(YEN_SUFFIX, "");
   }
   if (expected && symbol && SYMBOL_TO_CURRENCY[symbol] !== expected) return "mismatch";
-  const value = parseNumberInput(s, { round, currency: true });
+  // 同じ通貨の内部コピーは計算結果の有効数字を保持する。記号なしの入力は通常の桁数制限に従う。
+  const value = parseNumberInput(s, { round, currency: !(internal && symbol && expected) });
   return value === null ? null : { value, symbol };
 }
 
@@ -403,7 +404,7 @@ export function isEmptyInput(type: ColumnMeta["type"], input: string): boolean {
 }
 
 /** 入力された文字列を、列の型の値に直す。空欄は空値（null） */
-export function parseInput(meta: ColumnMeta, input: string, ctx: ParseContext): ParseResult {
+export function parseInput(meta: ColumnMeta, input: string, ctx: ParseContext, copiedCurrency = false): ParseResult {
   if (isEmptyInput(meta.type, input)) return { ok: true, value: null };
   switch (meta.type) {
     case "text": {
@@ -420,7 +421,7 @@ export function parseInput(meta: ColumnMeta, input: string, ctx: ParseContext): 
       return { ok: false, message: tooManyDigitsMessage(input) ?? msg.check.notNumber(quote(input)) };
     }
     case "currency": {
-      const c = readCurrency(input, false, meta.format.currency);
+      const c = readCurrency(input, false, meta.format.currency, copiedCurrency);
       if (c === "mismatch") return { ok: false, message: msg.check.currencyMismatch(quote(input), meta.format.currency) };
       if (c !== null) return { ok: true, value: c.value };
       return { ok: false, message: tooManyDigitsMessage(input, true) ?? msg.check.notCurrency(quote(input)) };

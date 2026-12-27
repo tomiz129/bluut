@@ -44,7 +44,7 @@ function inRange(value: number, rule: { min?: number; max?: number }) {
 }
 
 // 手入力と既存データの検査で、空欄・文字列・正規表現の照合方法を共通にする。
-async function checkInputs(meta: ColumnMeta, inputs: Iterable<string>, runner: Runner, mark?: (index: number) => void): Promise<boolean> {
+async function checkInputs(meta: ColumnMeta, inputs: Iterable<string>, runner: Runner, mark?: (index: number) => void, copiedCurrency?: (row: number) => boolean): Promise<boolean> {
   const rule = meta.validation;
   if (!rule) return true;
   let index = -1;
@@ -88,7 +88,7 @@ async function checkInputs(meta: ColumnMeta, inputs: Iterable<string>, runner: R
     } else if (rule.kind === "length") {
       if (inRange(graphemeCount(input), rule)) continue;
     } else {
-      const parsed = parseInput(meta, input, context);
+      const parsed = parseInput(meta, input, context, copiedCurrency?.(index));
       if (parsed.ok && typeof parsed.value === "number" && inRange(parsed.value, rule)) continue;
     }
     if (!mark) return false;
@@ -97,9 +97,9 @@ async function checkInputs(meta: ColumnMeta, inputs: Iterable<string>, runner: R
   return true;
 }
 
-export async function inputError(meta: ColumnMeta, inputs: Iterable<string>, runner: Runner): Promise<string | null> {
+export async function inputError(meta: ColumnMeta, inputs: Iterable<string>, runner: Runner, copiedCurrency?: (row: number) => boolean): Promise<string | null> {
   try {
-    return await checkInputs(meta, inputs, runner) ? null : msg.validation.mismatch(meta.name);
+    return await checkInputs(meta, inputs, runner, undefined, copiedCurrency) ? null : msg.validation.mismatch(meta.name);
   } catch (error) {
     if (error instanceof SearchTimeoutError || error instanceof ValidationWorkerError) return error.message;
     throw error;

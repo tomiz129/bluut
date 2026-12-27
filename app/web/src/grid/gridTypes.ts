@@ -1,3 +1,4 @@
+import type { CurrencySource } from "../shared/cellClipboard";
 import { type FunctionSignature } from "../shared/functionInfo";
 // 表（GridView）の型と寸法の定数。表を描くファイル・位置を計算するファイル・画面（React）の側が、どれもここから使う
 
@@ -73,7 +74,7 @@ export interface GridActions {
   append?(tableId: string, type: "addRows" | "addColumns", at: number): Promise<TableInfo | undefined> | undefined;
   /** transposed なら、行と列を入れ替えた並び（見えているとおり）でクリップボードへ入れる */
   copyCells(tableId: string, range: CellRange, cut: boolean, transposed?: boolean): void;
-  pasteCells(tableId: string, row: number, col: number, values: string[][], onPaste: () => void): void;
+  pasteCells(tableId: string, row: number, col: number, values: string[][], onPaste: () => void, source?: CurrencySource): void;
   resizeColumn(tableId: string, columnId: string, width: number): void;
   /** 列の右端がダブルクリックされた（columnIds の列の幅を列名と値に合わせる） */
   fitColumns?(columnIds: string[]): void;

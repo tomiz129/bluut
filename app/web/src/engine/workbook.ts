@@ -1,3 +1,4 @@
+import type { CurrencySource } from "../shared/cellClipboard";
 import { changeTypeStep } from "./operations/changeType";
 import { prepareGroupReplacement } from "./operations/group";
 import { EditError, combine, restoreMeta, type Step } from "./operations/steps";
@@ -964,9 +965,9 @@ export class Workbook {
    * 貼り付け。表の下や右にはみ出した分は行や列を足す。型に合わない値は入力せず数える。
    * 型がまだ決まっていない列は、貼り付ける値から型を決める
    */
-  pasteCells(tableId: string, row: number, col: number, values: string[][], label: string = msg.history.paste, confirmed = false, inferChoices = false): PasteSummary {
+  pasteCells(tableId: string, row: number, col: number, values: string[][], label: string = msg.history.paste, confirmed = false, inferChoices = false, source?: CurrencySource): PasteSummary {
     const table = this.editable(tableId);
-    const { step, summary } = pasteRange(table, row, col, values, confirmed, this.choiceContext, inferChoices);
+    const { step, summary } = pasteRange(table, row, col, values, confirmed, this.choiceContext, inferChoices, source);
     if (step) this.commit({ label, ...step }, table);
     return summary;
   }
