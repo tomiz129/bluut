@@ -6,6 +6,19 @@ export default {
     title: "Changer la langue de l’interface. Les valeurs, l’ordre de tri et le format des dates ne changent pas",
   },
 
+  browserBooks: {
+    save: "Enregistrer dans le navigateur",
+    saveAs: "Enregistrer sous un autre nom dans le navigateur",
+    list: "Classeurs enregistrés dans ce navigateur",
+    target: "Dans le navigateur",
+    empty: "Aucun classeur enregistré",
+    hint: "Effacer les données du site supprime aussi les classeurs enregistrés. Enregistrez également les classeurs importants dans des fichiers.",
+    conflict: "Ce classeur a été modifié ou supprimé ailleurs et ne peut pas être écrasé. Enregistrez-le sous un autre nom.",
+    duplicate: "Un classeur porte déjà ce nom. Choisissez un autre nom.",
+    failure: "Impossible d’accéder au stockage du navigateur. Vérifiez l’espace disponible et les paramètres du navigateur.",
+    remove: (name: string) => `Supprimer « ${name} » de ce navigateur ? Cette action est irréversible.`,
+  },
+
   bookScripts: {
     edit: "Modification du code",
     invalid: "Vérifiez le format du code. Limites : 32 768 caractères pour les fonctions et 32 modules de 64 000 caractères chacun. Utilisez des noms de module uniques de 1 à 64 caractères.",

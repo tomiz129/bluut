@@ -34,6 +34,7 @@ import { ContextMenu } from "./menus/ContextMenu";
 import { CommandPalette, type Command } from "./commands/CommandPalette";
 import { SHORTCUTS, formatShortcut, matchesInsertShortcut, matchesShortcut } from "./commands/shortcuts";
 import { HeaderActions } from "./ribbon/RibbonButtons";
+import { BrowserBooksDialog } from "./dialogs/BrowserBooksDialog";
 import { BookNameDialog, UnsavedDialog } from "./dialogs/BookDialogs";
 import { DownloadMenu } from "./menus/DownloadMenu";
 import { AboutDialog, FormulaGuideDialog, ShortcutsDialog, VersionDialog, type HelpPage } from "./dialogs/HelpDialogs";
@@ -277,7 +278,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   /** 名前のないブックをダウンロードする前に、名前を聞いているところ（null は名前を付けずにやめた） */
   const [importAsk, setImportAsk] = useState<{ resolve: (mode: ImportMode | null) => void } | null>(null);
   const [encodingAsk, setEncodingAsk] = useState<EncodingRequest | null>(null);
-  const [nameAsk, setNameAsk] = useState<{ resolve: (name: string | null) => void } | null>(null);
+  const [browserList, setBrowserList] = useState(false);
+  const [nameAsk, setNameAsk] = useState<{ browserTitle: string | undefined; resolve: (name: string | null) => void } | null>(null);
   /** ファイルタブのメニューを開く（ショートカットキーから。リボンのファイルのタブに切り替えてから開く） */
   const [fileMenu, setFileMenu] = useState<"samples" | "download" | null>(null);
   /** 操作を探す画面（コマンドパレット） */
@@ -484,8 +486,8 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
             onCancel: () => resolve(false),
           }),
         ),
-      askBookName: async () => {
-        const name = await new Promise<string | null>((resolve) => setNameAsk({ resolve }));
+      askBookName: async (browserTitle) => {
+        const name = await new Promise<string | null>((resolve) => setNameAsk({ resolve, browserTitle }));
         setNameAsk(null);
         return name;
       },
@@ -1195,7 +1197,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     constantLimitReason,
     fillDown: (tableId, cells) => fillDown.current(tableId, cells),
     startColumnRename: (col) => startColumnRename.current(col),
-    book: { files, chooseImport: () => importInput.current?.click(), workbook, ready, save: shownSave, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo },
+    book: { files, listBrowser: () => setBrowserList(true), chooseImport: () => importInput.current?.click(), workbook, ready, save: shownSave, startBook, fileTarget, downloaded, FILE_SAVE, newBook, undo, redo },
     view: {
       activeId,
       showTable,
@@ -1258,7 +1260,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const cmd = (id: string): Command => commandById.get(id)!;
   useColumnChecks(ctx, ready && !cmd("dataCheck").disabledReason);
 
-  const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, activeBands, transposed, allHideRepeats });
+  const ribbonItems = createRibbonItems(cmd, { ctx, workbook, FILE_SAVE, browserTarget: !!fileTarget?.browser, activeBands, transposed, allHideRepeats });
   const saveReason = cmd("save").disabledReason;
   useEffect(() => {
     if (!saveBlocked) return;
@@ -1333,7 +1335,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
                   tableName={activeTable?.name ?? null}
                   openNow={fileMenu === "download"}
                   onOpened={() => setFileMenu(null)}
-                  onChoose={(format) => void (format === "bluut" ? saveNow() : saveToFile(format))}
+                  onChoose={(format) => void (format === "bluut" && !fileTarget?.browser ? saveNow() : saveToFile(format))}
                 />
               )
             }
@@ -1609,7 +1611,9 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
       )}
       {importAsk && <ImportModeDialog {...importAsk} />}
       {encodingAsk && <CsvEncodingDialog {...encodingAsk} />}
-      {nameAsk && <BookNameDialog onDownload={(name) => nameAsk.resolve(name)} onCancel={() => nameAsk.resolve(null)} />}
+      {browserList && <BrowserBooksDialog current={fileTarget?.browser?.name} onClose={() => setBrowserList(false)}
+        onOpen={book => { setBrowserList(false); void files.openBrowser(book); }} />}
+      {nameAsk && <BookNameDialog browserTitle={nameAsk.browserTitle} onDownload={(name) => nameAsk.resolve(name)} onCancel={() => nameAsk.resolve(null)} />}
       {splitColumn && activeTable && engine && !lockMessage && (
         <SplitColumnDialog
           key={JSON.stringify([activeTable.id, splitColumn.id])}

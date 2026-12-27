@@ -6,6 +6,19 @@ export default {
     title: "Anzeigesprache ändern. Werte, Sortierreihenfolge und Datumsformate bleiben gleich",
   },
 
+  browserBooks: {
+    save: "Im Browser speichern",
+    saveAs: "Im Browser speichern unter",
+    list: "In diesem Browser gespeicherte Arbeitsmappen",
+    target: "Im Browser",
+    empty: "Keine gespeicherten Arbeitsmappen",
+    hint: "Beim Löschen der Websitedaten werden auch gespeicherte Arbeitsmappen gelöscht. Speichern Sie wichtige Arbeitsmappen auch als Dateien.",
+    conflict: "Diese Arbeitsmappe wurde anderweitig geändert oder gelöscht und kann nicht überschrieben werden. Speichern Sie sie unter einem anderen Namen.",
+    duplicate: "Es gibt bereits eine Arbeitsmappe mit diesem Namen. Wählen Sie einen anderen Namen.",
+    failure: "Kein Zugriff auf den Browserspeicher. Prüfen Sie den freien Speicherplatz und die Browsereinstellungen.",
+    remove: (name: string) => `„${name}“ aus diesem Browser löschen? Dies kann nicht rückgängig gemacht werden.`,
+  },
+
   bookScripts: {
     edit: "Code bearbeiten",
     invalid: "Prüfen Sie das Codeformat. Für alle Funktionen zusammen sind bis zu 32.768 Zeichen zulässig. Sie können bis zu 32 Module mit je 64.000 Zeichen anlegen. Vergeben Sie eindeutige Modulnamen mit 1 bis 64 Zeichen.",

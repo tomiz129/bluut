@@ -6,6 +6,19 @@ export default {
     title: "Cambiar el idioma de la interfaz. Se mantienen los valores, el orden y los formatos de fecha",
   },
 
+  browserBooks: {
+    save: "Guardar en el navegador",
+    saveAs: "Guardar en el navegador como",
+    list: "Libros guardados en este navegador",
+    target: "En el navegador",
+    empty: "No hay libros guardados",
+    hint: "Al borrar los datos del sitio, también se eliminan los libros guardados. Guarda los libros importantes también como archivos.",
+    conflict: "El libro se modificó o eliminó en otro lugar y no se puede sobrescribir. Guárdalo con otro nombre.",
+    duplicate: "Ya existe un libro con ese nombre. Elige otro nombre.",
+    failure: "No se puede acceder al almacenamiento del navegador. Comprueba el espacio disponible y la configuración del navegador.",
+    remove: (name: string) => `¿Eliminar «${name}» de este navegador? Esta acción no se puede deshacer.`,
+  },
+
   bookScripts: {
     edit: "Editar código",
     invalid: "Revisa el formato del código. Las funciones admiten hasta 32 768 caracteres en total. Puedes crear hasta 32 módulos de 64 000 caracteres cada uno. Asigna a cada módulo un nombre único de 1 a 64 caracteres.",

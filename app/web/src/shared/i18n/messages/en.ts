@@ -6,6 +6,19 @@ export default {
     title: "Change the display language. Values, sort order and date formats stay the same",
   },
 
+  browserBooks: {
+    save: "Save in browser",
+    saveAs: "Save in browser as",
+    list: "Workbooks saved in this browser",
+    target: "In browser",
+    empty: "No saved workbooks",
+    hint: "Clearing site data deletes saved workbooks. Save important workbooks as files too.",
+    conflict: "This workbook was changed or deleted elsewhere and cannot be overwritten. Save it under a different name.",
+    duplicate: "A workbook with this name already exists. Choose another name.",
+    failure: "Cannot access browser storage. Check available space and your browser settings.",
+    remove: (name: string) => `Delete “${name}” from this browser? This cannot be undone.`,
+  },
+
   bookScripts: {
     edit: "Edit code",
     invalid: "Check the code format. Functions may use up to 32,768 characters in total. Use up to 32 modules of 64,000 characters each, with unique names of 1–64 characters.",

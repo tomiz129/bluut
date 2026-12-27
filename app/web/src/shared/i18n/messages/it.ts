@@ -6,6 +6,19 @@ export default {
     title: "Cambia la lingua dell’interfaccia. I valori, l’ordinamento e i formati di data restano invariati",
   },
 
+  browserBooks: {
+    save: "Salva nel browser",
+    saveAs: "Salva con nome nel browser",
+    list: "Cartelle di lavoro salvate in questo browser",
+    target: "Nel browser",
+    empty: "Nessuna cartella di lavoro salvata",
+    hint: "Se cancelli i dati del sito, elimini anche le cartelle di lavoro salvate. Salva quelle importanti anche come file.",
+    conflict: "La cartella di lavoro è stata modificata o eliminata altrove e non può essere sovrascritta. Salvala con un altro nome.",
+    duplicate: "Esiste già una cartella di lavoro con questo nome. Scegli un altro nome.",
+    failure: "Impossibile accedere allo spazio di archiviazione del browser. Controlla lo spazio disponibile e le impostazioni del browser.",
+    remove: (name: string) => `Eliminare “${name}” da questo browser? Questa operazione non può essere annullata.`,
+  },
+
   bookScripts: {
     edit: "Modifica codice",
     invalid: "Controlla il formato del codice. Le funzioni possono contenere in totale fino a 32.768 caratteri. Puoi creare fino a 32 moduli di 64.000 caratteri ciascuno. Assegna a ogni modulo un nome univoco da 1 a 64 caratteri.",

@@ -32,12 +32,14 @@ export function RibbonContent({
           <RibbonGroup label={msg.ribbon.groups.book}>
             {R("newBook")}
             {R("open")}
+            {!window.bluutFiles && R("browserList")}
             {R("importFiles")}
           </RibbonGroup>
           <RibbonGroup label={msg.ribbon.groups.save}>
             {R("save")}
             {canWriteInPlace && R("saveAs")}
             {download}
+            {!window.bluutFiles && R("browserSave")}
             <RibbonDropdown icon={<HistoryIcon />} label={msg.ribbon.groups.history}
               menuLabel={msg.ribbon.groups.history} disabledReason={null}>
               {close => ["addSnapshot", "snapshots", "copyWithoutHistory"].map(id => {

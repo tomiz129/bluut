@@ -82,13 +82,18 @@ export function TopBar({
       </h1>
       {actions}
       <div className="book-info">
-        {book.named && (
+        {book.named && !fileTarget?.browser && (
           <span className="book-title" data-testid="book-name" title={`${book.name}\n${msg.app.bookName}`}>
             {book.name}
           </span>
         )}
         {ready && (
           <>
+            {fileTarget?.browser && (
+              <span className="save-target" data-testid="save-target" title={fileTarget.browser.name}>
+                {msg.browserBooks.target} · <bdi>{fileTarget.browser.name}</bdi>
+              </span>
+            )}
             {canWriteInPlace && fileTarget?.handle && (
               <span className="save-target" data-testid="save-target" title={msg.app.saveTarget(fileTarget.name)}>
                 {fileTarget.name}
@@ -100,7 +105,7 @@ export function TopBar({
                 ? headerTask.label + (headerTask.total > 0 && headerTask.loaded < headerTask.total ? ` ${Math.floor((headerTask.loaded / headerTask.total) * 100)}%` : "")
                 : savingInBackground
                   ? msg.app.savingProgress
-                  : saveBlocked?.reason ?? (save === "saved" && !fileTarget?.handle && !downloaded ? "" : saveLabel(save))}
+                  : saveBlocked?.reason ?? (save === "saved" && !fileTarget?.handle && !fileTarget?.browser && !downloaded ? "" : saveLabel(save))}
             </span>
             {headerTask?.cancel && <button type="button" className="task-cancel" onClick={headerTask.cancel}>{msg.filter.cancel}</button>}
           </>
