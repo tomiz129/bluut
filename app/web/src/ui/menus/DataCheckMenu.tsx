@@ -31,6 +31,7 @@ export function DataCheckMenu({ anchor, column, check, onFilter, onTrim, onClose
     void check(controller.signal).then((r) => { if (!controller.signal.aborted) setResult(r); });
     return () => controller.abort();
     // テーブル・列・版が変わると親が key で作り直す。
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 検査対象と版は親の key で固定され、再描画で検査を再開しない。
   }, []);
 
   useLayoutEffect(() => {

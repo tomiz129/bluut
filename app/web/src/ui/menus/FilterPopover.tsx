@@ -77,6 +77,7 @@ export function FilterPopover({ column, current, anchor, loadValues, apply, sort
       if (column.type === "text") setKind("contains");
       if (isDate) setKind("range");
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 条件の切り替えは候補の取得結果と種類で決まり、下書きの編集では再実行しない。
   }, [values, kind, column.type, isDate]);
 
   // 画面からはみ出さないよう、左右と上下を収める

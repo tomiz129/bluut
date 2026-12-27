@@ -170,6 +170,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   busyRef.current = busy;
   /** 一覧に描かれたらフォーカスを置くテーブル（貼り付けたテーブル）。フレームを待つだけでは、まだ描かれていないことがある */
   const [focusTableItem, setFocusTableItem] = useState<string | null>(null);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 一覧に対象が描画されるまで毎回確認し、フォーカス後に一度だけ要求を消す。
   useEffect(() => {
     if (focusTableItem === null) return;
     const item = document.querySelector<HTMLElement>(`.table-item[data-table-id="${focusTableItem}"]`);
@@ -211,6 +212,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     } else {
       setNotice(msg.app.labeled(name, reason), "blocked");
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- setNotice は固定の通知用コールバック。
   }, []);
   const [loadSeconds, setLoadSeconds] = useState<number | null>(null);
   const importInput = useRef<HTMLInputElement>(null);
@@ -390,6 +392,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     } catch (e) {
       fail(e);
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- setNotice は固定の通知用コールバック。
   }, [engine, transposed, apply, fail]);
   const undo = useCallback(() => changeHistory("undo"), [changeHistory]);
   const redo = useCallback(() => changeHistory("redo"), [changeHistory]);
@@ -633,6 +636,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         if (!workbookBlocked() && !typingElsewhere()) grid.current?.focus();
       });
     },
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- メニュー、名前、通知、パネルの更新関数は固定。ブック切り替え時の処理だけを保持する。
     [apply, transposed],
   );
   const showBookRef = useRef(showBook);
@@ -710,6 +714,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- files は起動時に一度だけ作る。受付の再判定は起動状態と処理中の変化に限る。
   }, [status.kind, busy]);
 
   // 入力欄の外（ボタンなど）にフォーカスがあるときの Ctrl/⌘+Z
@@ -785,6 +790,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- showReason は固定。操作はイベントごとに ref から最新版を取得する。
   }, []);
 
   // ---- グリッドからの操作 ----
@@ -917,6 +923,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
         else setTextPanelFocus((n) => n + 1);
       },
     };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- textPanel は固定の ref、メニュー、ズーム、通知の更新関数も固定。
   }, [engine, apply, fail, undo, redo, setPanelOpen, setTextDraft, setTextPanelFocus, askConfirm]);
 
   // ---- 表の操作（ツールバー・列の設定） ----
@@ -1002,6 +1009,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   // 名前の入力中に読み取り専用にしたら、変えずに閉じる
   useEffect(() => {
     if (renamingId !== null && tables.find((t) => t.id === renamingId)?.readOnly) setRenamingId(null);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- setRenamingId は useState の更新関数。
   }, [renamingId, tables]);
 
   // テーブルが消えたり（元に戻すなどで）入れ替わったりしたら、なくなったものを選びから外す
@@ -1093,6 +1101,7 @@ export function App({ localeChoices = ["ja"] }: { localeChoices?: readonly Local
   const activeReadOnly = activeTable?.readOnly === true;
   useEffect(() => {
     if (activeReadOnly) closeEditingPanels();
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 編集画面を閉じるのはテーブルまたは読み取り専用状態の切り替え時だけ。
   }, [activeId, activeReadOnly]);
   /** 行と列を入れ替えた表示にする・やめる。入れ替えるときは、値を変えるパネルやメニューを閉じる */
   const toggleTranspose = () => {

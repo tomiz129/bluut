@@ -32,6 +32,7 @@ npm run dev
 | --- | --- |
 | `npm ci` | ロックファイルの内容で依存ライブラリを入れ直す。既存の `node_modules/` は置き換わる |
 | `npm run dev` | 開発サーバーを起動 |
+| `npm run lint:hooks` | Oxlint で React Hooks の呼び出し規則と依存配列を検査する |
 | `npm run typecheck` | 型チェック（画面側・Worker側・設定ファイル） |
 | `npm test` | 型チェックと単体テスト |
 | `npm run test:watch` | 単体テストを、ファイルを変えるたびに流す。型チェックはしない |

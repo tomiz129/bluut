@@ -75,6 +75,7 @@ export function RibbonDropdown<T extends string>({
     if (!openNow) return;
     onOpened?.();
     openAndFocus();
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- openNow の要求ごとに一度だけ開き、再描画でフォーカスを奪わない。
   }, [openNow]);
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);

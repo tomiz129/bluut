@@ -141,6 +141,7 @@ export function ScriptEditor({ inputRef, onFunctions, formatRef, onEntries, addW
     field.scrollTop = hit.offsetTop - field.clientHeight / 2;
     field.scrollLeft = hit.offsetLeft - field.clientWidth / 2;
     syncScroll();
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 検索位置が変わったときだけ固定の入力 ref と表示を同期する。
   }, [match]);
 
   const [view, setView] = useState({ top: 0, height: 0 });
@@ -177,6 +178,7 @@ export function ScriptEditor({ inputRef, onFunctions, formatRef, onEntries, addW
     observer.observe(field);
     resize();
     return () => observer.disconnect();
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 監視対象はマウント中固定。syncScroll は ref から現在の位置を読む。
   }, []);
 
   useLayoutEffect(() => {
@@ -189,6 +191,7 @@ export function ScriptEditor({ inputRef, onFunctions, formatRef, onEntries, addW
     }
     syncPosition();
     syncScroll();
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 入力 ref は固定。同期関数は DOM の現在値だけを参照する。
   }, [source, composing, pausedLine]);
 
   // 空行の多いマクロでも、画面に見えている行のボタンだけを作る。

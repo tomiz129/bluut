@@ -67,6 +67,7 @@ type Props = {
 };
 
 export function DateFilterValues({ rows, search, selected, onSelect }: Props) {
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- dateGroups 内の Intl と検索が locale に依存する。
   const { groups, shown, dayLabel } = useMemo(() => dateGroups(rows, search), [rows, search, locale]);
   const [expanded, setExpanded] = useState(new Set<string>());
   // 検索結果が多いときは折りたたみ、数千個のチェック欄を一度に描かない。
