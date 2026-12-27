@@ -304,6 +304,7 @@ export default {
     range: (rows: number, cols: number) => `${rows} ${rows === 1 ? "row" : "rows"}, ${cols} ${cols === 1 ? "column" : "columns"} selected`,
     join: (parts: string[]) => parts.join(", "),
     empty: "Blank",
+    whitespace: "Whitespace only",
     omitted: "Text truncated",
     readOnly: "Read-only",
     invalid: "Validation rule violated",

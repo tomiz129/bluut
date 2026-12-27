@@ -304,6 +304,7 @@ export default {
     range: (rows: number, cols: number) => `${rows} ${rows === 1 ? "Zeile" : "Zeilen"}, ${cols} ${cols === 1 ? "Spalte" : "Spalten"} ausgewählt`,
     join: (parts: string[]) => parts.join(", "),
     empty: "Leer",
+    whitespace: "Nur Leerraumzeichen",
     omitted: "Text gekürzt",
     readOnly: "Schreibgeschützt",
     invalid: "Eingaberegel verletzt",

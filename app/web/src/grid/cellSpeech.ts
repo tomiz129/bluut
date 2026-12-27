@@ -37,7 +37,11 @@ export function describeSelection(view: Readonly<PaintState>) {
   const value = stored ? (fresh ? cache.getCell(row, col) : undefined) : "";
   if (number === undefined || value === undefined) return { label, description: t.loading, pending: true };
   const error = stored && cache.getError(row, col);
-  const parts = [error ? t.error(shortValue(error)) : value === "" ? t.empty : shortValue(value)];
+  // 空白文字だけではアクセシブルな説明が空になる。
+  const parts = [error ? t.error(shortValue(error))
+    : value === "" ? t.empty
+    : value.trim() === "" ? t.whitespace
+    : shortValue(value)];
   if (stored && cache.hasViolation(row, col)) parts.push(t.invalid);
   return { label, description: t.join([...parts, ...locked]), pending: false };
 }

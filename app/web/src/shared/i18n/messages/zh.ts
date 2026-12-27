@@ -304,6 +304,7 @@ export default {
     range: (rows: number, cols: number) => `已选择 ${rows} 行，${cols} 列`,
     join: (parts: string[]) => parts.join("，"),
     empty: "空白",
+    whitespace: "仅包含空白字符",
     omitted: "后文已省略",
     readOnly: "只读",
     invalid: "不符合数据验证规则",

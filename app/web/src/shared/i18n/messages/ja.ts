@@ -319,6 +319,7 @@ export const ja = {
     range: (rows: number, cols: number) => `${rows}行、${cols}列を選択`,
     join: (parts: string[]) => parts.join("、"),
     empty: "空白",
+    whitespace: "空白文字のみ",
     omitted: "以下省略",
     readOnly: "読み取り専用",
     invalid: "入力規則違反",

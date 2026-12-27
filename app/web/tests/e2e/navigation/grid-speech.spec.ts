@@ -180,3 +180,13 @@ test("スクロールで別の行を読み込んでも選択の説明と通知�
   await expect.poll(() => cellText(page, 999, 0)).toBe("商品1000");
   expect(await changes.evaluate(read => read())).toBe(0);
 });
+
+test("空白文字だけのテキストと未入力のセルを区別する", async ({ page }) => {
+  await openData(page, '品名,番号\nりんご,1\n"　",2\n,3\n');
+  await page.keyboard.press("ArrowDown");
+  await expect(editor(page)).toHaveAccessibleDescription("空白文字のみ");
+  await expect(speech(page)).toHaveText("品名、2行目、空白文字のみ");
+  await page.keyboard.press("ArrowDown");
+  await expect(editor(page)).toHaveAccessibleDescription("空白");
+  await expect(speech(page)).toHaveText("品名、3行目、空白");
+});

@@ -304,6 +304,7 @@ export default {
     range: (rows: number, cols: number) => `Sélection de ${rows} ${rows === 1 ? "ligne" : "lignes"} et ${cols} ${cols === 1 ? "colonne" : "colonnes"}`,
     join: (parts: string[]) => parts.join(", "),
     empty: "Vide",
+    whitespace: "Caractères blancs uniquement",
     omitted: "Texte tronqué",
     readOnly: "Lecture seule",
     invalid: "Règle de validation non respectée",
