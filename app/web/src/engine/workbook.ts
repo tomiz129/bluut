@@ -1,3 +1,4 @@
+import { changeTypeStep } from "./operations/changeType";
 import { prepareGroupReplacement } from "./operations/group";
 import { EditError, combine, restoreMeta, type Step } from "./operations/steps";
 import { CellChanges, Skipped, decideTypeStep, typeNotice, withNewChoice } from "./operations/cells";
@@ -1218,7 +1219,7 @@ export class Workbook {
       converted.set(slot, parsedValue!);
     }
     try {
-      return this.changeTypeStep(table, column, next, converted);
+      return changeTypeStep(this, table, column, next, converted);
     } catch (error) {
       // 参照している数式が成立しなくなる場合は、元の型を保つ。
       if (error instanceof EditError) return null;
@@ -1669,58 +1670,8 @@ export class Workbook {
     }
     const conversion = convertColumn(table, index, type, this.choiceContext());
     // 利用者が選んだ型なので、これからは値から決め直さない
-    const step = this.changeTypeStep(table, column, { ...conversion.meta, autoType: false }, conversion.data);
+    const step = changeTypeStep(this, table, column, { ...conversion.meta, autoType: false }, conversion.data);
     this.commit({ label: msg.history.changeType, ...step }, table);
-  }
-
-  private changeTypeStep(table: Table, column: TableColumn, meta: ColumnMeta, data: Column): Step {
-    const before = { meta: column.meta, data: column.data };
-    const after = { meta, data };
-    const type = meta.type;
-    const apply = (state: { meta: ColumnMeta; data: Column }) => {
-      restoreMeta(column, state.meta, state === before ? after.meta.width : before.meta.width);
-      column.data = state.data;
-    };
-    apply(after);
-    // この列を使っている数式が成り立たなくなるなら、型を変えない
-    const today = todayDays();
-    for (const id of dependentsOf(table, column.meta.id)) {
-      const user = table.columns.find((c) => c.meta.id === id)!;
-      try {
-        checkFormula(table, user, user.meta.formula!, today, this.constants, this.tables);
-      } catch (e) {
-        if (!(e instanceof FormulaError)) throw e;
-        apply(before);
-        throw new EditError(msg.workbook.typeUsedInFormula(column.meta.name, user.meta.name, TYPE_LABELS[type], e.message));
-      }
-    }
-    // ほかのテーブルの数式（LOOKUP・EXISTS）が成り立たなくなるときも変えない
-    for (const user of foreignUsersOf(this.tables, table, column.meta.id)) {
-      try {
-        if (user.column.meta.formula !== undefined) checkFormula(user.table, user.column, user.column.meta.formula, today, this.constants, this.tables);
-        if (user.column.meta.summaryFormula !== undefined) checkSummaryFormula(user.table, user.column.meta.summaryFormula, today, this.constants, this.tables);
-      } catch (e) {
-        if (!(e instanceof FormulaError)) throw e;
-        apply(before);
-        throw new EditError(msg.workbook.typeUsedInOtherTable(column.meta.name, user.table.name, user.column.meta.name, TYPE_LABELS[type], e.message));
-      }
-    }
-    for (const user of table.columns) {
-      if (user.meta.summaryFormula === undefined || !referencedNames(user.meta.summaryFormula).includes(column.meta.name)) continue;
-      try {
-        checkSummaryFormula(table, user.meta.summaryFormula, today, this.constants, this.tables);
-      } catch (e) {
-        if (!(e instanceof FormulaError)) throw e;
-        apply(before);
-        throw new EditError(msg.workbook.typeUsedInSummary(column.meta.name, user.meta.name, TYPE_LABELS[type], e.message));
-      }
-    }
-    const filters = updateChoiceFilters(table, before.meta, after.meta);
-    return {
-      bytes: swapBytes(before.data, after.data),
-      undo: () => { apply(before); filters?.undo(); },
-      redo: () => { apply(after); filters?.redo(); },
-    };
   }
 
   /**
