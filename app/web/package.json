@@ -2,7 +2,7 @@
   "name": "bluut",
   "private": true,
   "license": "Apache-2.0",
-  "version": "0.7.54",
+  "version": "0.7.55",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -48,6 +48,8 @@
   },
   "workspaces": [
     "packages/office",
-    "packages/search"
+    "packages/search",
+    "packages/icons",
+    "packages/branding"
   ]
 }
